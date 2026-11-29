@@ -1,31 +1,34 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { newGame, resolveTurn, scoreOf, plan, worldPressure } from '../v3/engine.js';
+import { newGame, resolveTurn, scoreOf, previewBudget, worldPressure } from '../v3/engine.js';
 import { botDecision } from '../v3/bots.js';
-import { COUNTRIES, BUCKETS } from '../v3/data.js';
+import { COUNTRIES, PLAYABLE, BUCKETS } from '../v3/data.js';
 
-function play(scenario, humans = {}) {
+function play(scenario, who, policy) {
   let s = newGame({ scenario });
-  const decisions = [];
+  const log = [];
   while (s.turn <= 9) {
-    const t = s.turn, dec = {};
-    for (const n of COUNTRIES) {
-      const p = humans[n];
-      dec[n] = p ? { event: p.event[t - 1], borrow: p.borrow[t - 1], target: p.target[t - 1], spend: p.spend[t - 1] } : botDecision(s, n);
-    }
-    decisions.push({ Gp: worldPressure(s), dec });
+    const dec = {};
+    for (const n of COUNTRIES) dec[n] = n === who && policy ? policy(s, n) : botDecision(s, n);
+    log.push({ Gp: worldPressure(s), dec });
     s = resolveTurn(s, dec);
   }
-  return { s, decisions };
+  return { s, log };
 }
+// A share-based policy: split this year's budget by fixed shares.
+const shares = (sh, target = 'None', event = 'A') => (s, n) => {
+  const ev = event === 'bot' ? botDecision(s, n).event : event;
+  const q = previewBudget(s, n, { event: ev, borrow: 0, target });
+  return { event: ev, borrow: 0, target, spend: sh.map((x) => x * Math.max(0, q.budget) * 0.98) };
+};
 
-test('v3 bots are deterministic, valid and never overspend', () => {
+test('v3.1 bots are deterministic, valid and never overspend', () => {
   for (const sc of ['calm', 'race']) {
     const a = play(sc), b = play(sc);
     assert.equal(JSON.stringify(a.s), JSON.stringify(b.s));
-    for (const { dec } of a.decisions) for (const n of COUNTRIES) {
+    for (const { dec } of a.log) for (const n of COUNTRIES) {
       assert.ok(['A', 'B'].includes(dec[n].event));
-      assert.ok(BUCKETS.includes(dec[n].target));
+      assert.ok(['None', ...BUCKETS].includes(dec[n].target));
       assert.equal(dec[n].spend.length, 6);
       assert.ok(dec[n].spend.every((x) => x >= 0));
     }
@@ -33,19 +36,32 @@ test('v3 bots are deterministic, valid and never overspend', () => {
   }
 });
 
-test('v3 bots react to world energy pressure', () => {
-  const { decisions } = play('race');
-  const scarce = decisions.find((d) => d.Gp > 1.1);
+test('v3.1 bots react to world energy pressure', () => {
+  const { log } = play('race');
+  const scarce = log.find((d) => d.Gp > 1.1);
   assert.ok(scarce, 'race scenario should reach scarce energy');
-  assert.ok(scarce.dec.India.spend[5] > 0, 'India bot should buy energy security when energy is scarce');
+  assert.ok(scarce.dec.India.spend[5] > 0 && scarce.dec.EU.spend[5] > 0, 'importers buy energy security when energy is scarce');
 });
 
-test('v3 thesis holds against bots: a real-hand plan beats India par, a lab push and doing nothing do not', () => {
-  const par = scoreOf(play('calm').s, 'India').score;
-  const realHand = scoreOf(play('calm', { India: plan('AAAABAAAA', 0, 'Talent', [0.5, 0.8, 0.6, 0.3, 0, 0.5]) }).s, 'India').score;
-  const labPush = scoreOf(play('calm', { India: plan('AAABBAAAB', 1, 'Frontier lab', [0.3, 0.3, 0.3, 0, 1.8, 0]) }).s, 'India').score;
-  const nothing = scoreOf(play('calm', { India: plan('BBBBBBBBB', 0, 'None', [0, 0, 0, 0, 0, 0]) }).s, 'India').score;
-  assert.ok(realHand > par + 20, `real hand ${realHand} vs par ${par}`);
-  assert.ok(labPush < par, `lab push ${labPush} vs par ${par}`);
-  assert.ok(nothing < par - 50, `do nothing ${nothing} vs par ${par}`);
-});
+// The real-hand plan for each country, found by tools/v3-bot-sweep.mjs style searches (calm world).
+const REAL_HAND = {
+  India: shares([0.4, 0, 0.2, 0, 0, 0.4], 'Talent', 'bot'),
+  UAE: shares([0.33, 0.67, 0, 0, 0, 0], 'Talent', 'bot'),
+  EU: shares([0.67, 0, 0.33, 0, 0, 0], 'Adoption', 'B'),
+  Indonesia: shares([1, 0, 0, 0, 0, 0], 'None', 'B'),
+  Australia: shares([0, 0.5, 0.5, 0, 0, 0], 'None', 'A'),
+};
+const LAB_PUSH = shares([0.1, 0.1, 0.1, 0, 0.7, 0], 'Frontier lab', 'A');
+const NOTHING = () => ({ event: 'B', borrow: 0, target: 'None', spend: [0, 0, 0, 0, 0, 0] });
+
+for (const n of PLAYABLE) {
+  test(`v3.1 thesis for ${n}: its real hand beats par, a lab push does worse than the real hand, doing nothing loses to par`, () => {
+    const par = scoreOf(play('calm', n).s, n).score;
+    const real = scoreOf(play('calm', n, REAL_HAND[n]).s, n).score;
+    const lab = scoreOf(play('calm', n, LAB_PUSH).s, n).score;
+    const nothing = scoreOf(play('calm', n, NOTHING).s, n).score;
+    assert.ok(real > par + 20, `real ${real} par ${par}`);
+    assert.ok(lab < real - 20, `lab ${lab} real ${real}`);
+    assert.ok(nothing < par, `nothing ${nothing} par ${par}`);
+  });
+}

@@ -2,7 +2,14 @@
 
 Status (29 Nov 2026): playtest build live at [/v3/](https://rjjainrahul97.github.io/chokepoint-2040/v3/), with rule-based bots in empty seats. The main game at the root URL and its engine in `src/` are unchanged. Tester guide: [V3_PLAYTEST.md](V3_PLAYTEST.md).
 
-Three implementations agree:
+v3.1 (29 Nov 2026) changes the rules on purpose, so the browser engine is now the source of truth:
+- seven countries: five playable (India, UAE, EU, Indonesia, Australia), with the US and China always bots
+- chips are the fifth link, bought with Infrastructure money up to a yearly licence quota
+- events can move energy security and world energy supply (for example US-backed Venezuelan oil)
+- every event card was rewritten as a real dilemma
+- a yearly newspaper of made-up outlets
+
+The v3.0 three-country rules matched across three implementations:
 - the private Google Sheet prototype
 - the Python calibration model in [design/v3-resolver/](../design/v3-resolver/)
 - the browser engine in `v3/engine.js`

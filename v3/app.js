@@ -1,17 +1,20 @@
 // CHOKEPOINT v3 playtest UI. One event and one budget a year, 9 years, bots fill empty seats.
-import { COUNTRIES, BUCKETS, TURNS, START_YEAR, C, G, DECK, SCENARIOS, PROFILE, BUCKET_HELP } from './data.js';
-import { newGame, resolveTurn, previewBudget, shockWarning, worldPressure, scoreOf, frontier, isOver } from './engine.js';
-import { botDecision, botLine } from './bots.js';
+import { COUNTRIES, PLAYABLE, BOT_ONLY, BUCKETS, TURNS, START_YEAR, C, G, DECK, SCENARIOS, PROFILE, BUCKET_HELP } from './data.js?v=2';
+import { frontPage } from './news.js?v=2';
+import { MAP } from '../src/map-data.js?v=1';
+import { newGame, resolveTurn, previewBudget, shockWarning, worldPressure, scoreOf, frontier, isOver } from './engine.js?v=2';
+import { botDecision, botLine } from './bots.js?v=2';
 
 const SAVE = 'chokepoint_v3_save', RUNS = 'chokepoint_v3_runs';
-const COLOR = { India: '#e9ba7c', US: '#8cbcca', UAE: '#8ccfb5' };
+const COLOR = { India: '#e9ba7c', UAE: '#8ccfb5', EU: '#9db4ff', Indonesia: '#f29e8e', Australia: '#d7c56b', US: '#8cbcca', China: '#c99ad6' };
+const portrait = (n) => `../assets/portraits/original/country-${PROFILE[n].portrait}.png`;
 const store = {
   get(k) { try { return JSON.parse(localStorage.getItem(k)); } catch { return null; } },
   set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch { /* storage unavailable */ } },
   del(k) { try { localStorage.removeItem(k); } catch { /* storage unavailable */ } },
 };
 const $app = document.getElementById('app');
-const setup = { scenario: 'calm', seats: { India: 'human', US: 'bot', UAE: 'bot' } };
+const setup = { scenario: 'calm', seats: Object.fromEntries(COUNTRIES.map((n) => [n, n === 'India' ? 'human' : 'bot'])) };
 let A = null; // live game session
 
 const f1 = (x) => (Math.round(x * 10) / 10).toFixed(1);
@@ -35,7 +38,7 @@ function computePar(scenario) {
 function startGame() {
   const game = newGame({ scenario: setup.scenario, seats: { ...setup.seats } });
   A = { game, par: computePar(setup.scenario), startedAt: Date.now(), finishedAt: null, view: 'turn', queue: [], pending: {},
-    drafts: {}, botLines: {}, viewer: null, recorded: false };
+    drafts: {}, botLines: {}, viewer: null, recorded: false, usedNews: [], papers: {} };
   beginYear();
 }
 
@@ -72,6 +75,12 @@ function resolveYear() {
   A.game = resolveTurn(A.game, dec);
   A.view = 'result';
   A.viewer = humans()[0] || 'India';
+  A.papers = {};
+  for (const n of (humans().length ? humans() : ['India'])) {
+    const page = frontPage(A.game, n, A.usedNews || []);
+    A.papers[n] = page;
+    A.usedNews = [...(A.usedNews || []), ...page.map((x) => x.id)];
+  }
   if (isOver(A.game) && !A.finishedAt) A.finishedAt = Date.now();
   save(); render();
   window.scrollTo(0, 0);
@@ -79,11 +88,11 @@ function resolveYear() {
 
 // ---------- shared pieces ----------
 function linkBars(s) {
-  const vals = [['Power', s.Power], ['Grid', s.Grid], ['Water', s.Water], ['Data centres', s.DC], ['Chip access', s.Chip]];
+  const vals = [['Power', s.Power], ['Grid', s.Grid], ['Water', s.Water], ['Data centres', s.DC], ['Chips', s.Chip]];
   const min = Math.min(...vals.map((v) => v[1]));
   return `<div class="links">${vals.map(([label, v]) => `<div class="bar ${v === min ? 'weak' : ''}"><span>${label}</span>
     <div class="track"><div class="fill" style="width:${Math.max(2, v * 10)}%"></div></div><span>${f1(v)}</span></div>`).join('')}</div>
-    <p><small>Compute = your weakest link: <b>${vals.find((v) => v[1] === min)[0]} ${f1(min)}</b>. Infrastructure money always goes to the weakest of power, grid, water and data centres.</small></p>`;
+    <p><small>Compute = your weakest link: <b>${vals.find((v) => v[1] === min)[0]} ${f1(min)}</b>. Infrastructure money always builds the weakest link. Chips can only be bought up to your yearly licence quota (${C[A.queue?.[0] || A.viewer || 'India']?.chipCap ?? 1}).</small></p>`;
 }
 
 function gauge(Gp) {
@@ -107,9 +116,13 @@ function statGrid(n) {
     hedge: `<div class="stat"><b>${f1(s.H)}</b><small>Energy security</small></div>`,
     conf: `<div class="stat"><b>${pct(s.Conf)}</b><small>Investor confidence</small></div>`,
     debt: `<div class="stat"><b>${f1(s.Debt)}</b><small>Debt</small></div>`,
-    host: `<div class="stat"><b>${f2(h.HostRent)}</b><small>Hosting income (goal 1.0)</small></div>`,
+    host: `<div class="stat"><b>${f2(h.HostRent)}</b><small>Hosting income</small></div>`,
+    own: `<div class="stat"><b>${pct(h.Own)}</b><small>Share of AI stack you own</small></div>`,
+    compute: `<div class="stat"><b>${f1(h.compute)}</b><small>Compute</small></div>`,
   };
-  const key = { India: ['prosperity', 'adopt', 'talent'], US: ['prosperity', 'lab', 'interest'], UAE: ['prosperity', 'host', 'talent'] }[n];
+  const key = { India: ['prosperity', 'adopt', 'talent'], UAE: ['prosperity', 'host', 'innov'], EU: ['prosperity', 'adopt', 'own'],
+    Indonesia: ['prosperity', 'adopt', 'compute'], Australia: ['prosperity', 'innov', 'host'], US: ['prosperity', 'lab', 'interest'],
+    China: ['prosperity', 'lab', 'innov'] }[n];
   const rest = Object.keys(all).filter((k) => !key.includes(k));
   return `<div class="stats">${key.map((k) => all[k]).join('')}</div>
     <details><summary><small>All numbers</small></summary><div class="stats">${rest.map((k) => all[k]).join('')}</div></details>`;
@@ -140,15 +153,54 @@ function shockLines(n) {
   return out.join('') || '<p class="muted">No shocks forecast for this year or next.</p>';
 }
 
+function centreOf(n) {
+  const pts = PROFILE[n].map.map((id) => MAP.centres[id]).filter(Boolean);
+  return [pts.reduce((a, p) => a + p[0], 0) / pts.length, pts.reduce((a, p) => a + p[1], 0) / pts.length];
+}
+
+// World map: every country in the game shaded by role, or by this year's change in prosperity.
+function worldMap({ mode = 'roster', seats = setup.seats } = {}) {
+  const t = A && mode === 'change' ? A.game.turn - 1 : 0;
+  const fill = (n) => {
+    if (mode === 'change') {
+      const h = A.game.hist[n], d = h[t].P - h[t - 1].P;
+      const k = Math.min(1, Math.abs(d) / 0.6);
+      return d >= 0 ? `rgba(140,207,181,${0.25 + 0.6 * k})` : `rgba(239,158,145,${0.25 + 0.6 * k})`;
+    }
+    if (BOT_ONLY.includes(n)) return '#5d6f79';
+    return seats[n] === 'human' ? COLOR[n] : 'rgba(140,188,202,.35)';
+  };
+  const label = (n) => {
+    if (mode !== 'change') return n;
+    const h = A.game.hist[n], d = h[t].P - h[t - 1].P;
+    return `${n} ${d >= 0 ? '▲' : '▼'}${Math.abs(d).toFixed(2)}`;
+  };
+  const NUDGE = { UAE: [-38, 34], India: [18, -16], China: [10, -18], Indonesia: [-20, 36], Australia: [0, 44], EU: [-10, -18], US: [0, -18] };
+  return `<svg class="map" viewBox="150 60 810 350" role="img" aria-label="World map of the seven countries">
+    <path d="${MAP.land}" fill="#14262e" stroke="#21363f" stroke-width=".6"/>
+    ${COUNTRIES.map((n) => PROFILE[n].map.map((id) => `<path d="${MAP.countries[id]}" fill="${fill(n)}" stroke="#09151c" stroke-width=".8"><title>${n}</title></path>`).join('')).join('')}
+    ${COUNTRIES.map((n) => { const [x, y] = centreOf(n), [dx, dy] = NUDGE[n] || [0, -16]; return `<g><circle cx="${x}" cy="${y}" r="7" fill="${COLOR[n]}" stroke="#09151c" stroke-width="2"/><text x="${x + dx}" y="${y + dy}" text-anchor="middle" class="maplabel">${label(n)}</text></g>`; }).join('')}
+  </svg>`;
+}
+
+function paper(n) {
+  const page = A.papers?.[n] || [];
+  if (!page.length) return '';
+  return `<div class="card"><h3>In the papers</h3><div class="paper">${page.map((c, i) => `<article class="clip o-${c.outlet}" style="--tilt:${[-1.2, 0.8, -0.4][i]}deg">
+    <header><b>${c.name}</b><small>${c.city} · ${c.year}</small></header>
+    <h4>${c.headline}</h4>${c.dek ? `<p>${c.dek}</p>` : ''}</article>`).join('')}</div>
+    <p><small>All outlets are made up. The satire is about governments, rich and poor alike.</small></p></div>`;
+}
+
 // ---------- screens ----------
 function startScreen() {
   const saved = store.get(SAVE);
   const runs = (store.get(RUNS) || []).slice().sort((a, b) => b.vsPar - a.vsPar).slice(0, 8);
-  const hcount = COUNTRIES.filter((n) => setup.seats[n] === 'human').length;
-  const startLabel = hcount === 0 ? 'Watch the bots play' : hcount === 1 ? `Start as ${COUNTRIES.find((n) => setup.seats[n] === 'human')}` : `Start pass-and-play (${hcount} players)`;
+  const hcount = PLAYABLE.filter((n) => setup.seats[n] === 'human').length;
+  const startLabel = hcount === 0 ? 'Watch the bots play' : hcount === 1 ? `Start as ${PLAYABLE.find((n) => setup.seats[n] === 'human')}` : `Start pass-and-play (${hcount} players)`;
   return `<h1>CHOKEPOINT</h1><p class="muted">v3 playtest · 9 years · about 10 minutes</p>
   <p class="thesis">Building a frontier lab is one path, not the finish line. Play your country’s real hand.</p>
-  ${saved && saved.game && !saved.finishedAt ? `<div class="card"><div class="row spread"><span>Unfinished game: year ${year(Math.min(saved.game.turn, TURNS))}</span><button data-act="resume">Resume</button></div></div>` : ''}
+  ${saved && saved.game?.version === 'v3.1' && !saved.finishedAt ? `<div class="card"><div class="row spread"><span>Unfinished game: year ${year(Math.min(saved.game.turn, TURNS))}</span><button data-act="resume">Resume</button></div></div>` : ''}
   <details class="card"><summary>How it works (30 seconds)</summary>
     <p>Each year: read one event and pick A or B. Then split your budget across six lines.</p>
     <p>Compute is capped by your weakest link: power, grid, water, data centres or chips.</p>
@@ -157,11 +209,14 @@ function startScreen() {
     <p>Beat your par: the score a bot gets playing your country.</p></details>
   <div class="card"><h3>World</h3><div class="seg">${Object.entries(SCENARIOS).map(([k, v]) => `<button data-act="scenario" data-v="${k}" class="${setup.scenario === k ? 'on' : ''}">${v.label}</button>`).join('')}</div>
     <p><small>${SCENARIOS[setup.scenario].note}</small></p></div>
-  ${COUNTRIES.map((n) => `<div class="card country" style="border-left-color:${COLOR[n]}">
-    <div class="row spread"><h2><span class="flag">${PROFILE[n].flag}</span> ${n}</h2>
+  <div class="card">${worldMap()}<p><small>Bright: your seats. Pale: bots. Grey: always bots.</small></p></div>
+  ${PLAYABLE.map((n) => `<div class="card country" style="border-left-color:${COLOR[n]}">
+    <div class="row spread"><h2><img class="face" src="${portrait(n)}" alt=""> ${PROFILE[n].flag} ${n}</h2>
     <div class="seg"><button data-act="seat" data-n="${n}" data-v="human" class="${setup.seats[n] === 'human' ? 'on' : ''}">Play</button><button data-act="seat" data-n="${n}" data-v="bot" class="${setup.seats[n] === 'bot' ? 'on' : ''}">Bot</button></div></div>
     <p>${PROFILE[n].hand}</p><p><b>Goal:</b> ${PROFILE[n].goal}</p>
     <p><small>${PROFILE[n].says} ${PROFILE[n].does} You control ${pct(C[n].d)} of the national pool.</small></p></div>`).join('')}
+  <div class="card"><h3>Always bots: too strong to hand to a player</h3>${BOT_ONLY.map((n) => `<div class="row" style="align-items:flex-start;margin:8px 0;flex-wrap:nowrap">
+    <img class="face" src="${portrait(n)}" alt=""><div><b>${PROFILE[n].flag} ${n}</b><br><small>${PROFILE[n].hand} ${PROFILE[n].says} ${PROFILE[n].does}</small></div></div>`).join('')}</div>
   <button class="primary" data-act="start">${startLabel}</button>
   ${runs.length ? `<div class="card"><h3>Best runs on this device</h3><table><tr><th>Country</th><th>World</th><th>Score</th><th>vs par</th><th>Time</th></tr>
     ${runs.map((r) => `<tr><td>${name(r.country)}</td><td>${SCENARIOS[r.scenario]?.label || r.scenario}</td><td>${f1(r.score)}</td><td>${sign(r.vsPar, 1)}</td><td>${r.time}</td></tr>`).join('')}</table>
@@ -172,7 +227,7 @@ function startScreen() {
 function passScreen() {
   const n = A.queue[0];
   return `<div class="card" style="text-align:center"><p class="muted">Year ${year(A.game.turn)}</p><h2>Pass the device to</h2>
-    <p class="big">${name(n)}</p><p>Everyone else, look away until they finish.</p>
+    <img class="face big-face" src="${portrait(n)}" alt=""><p class="big">${name(n)}</p><p>Everyone else, look away until they finish.</p>
     <button class="primary" data-act="takeTurn">I’m ${n}: show my year</button></div>`;
 }
 
@@ -182,7 +237,7 @@ function turnScreen() {
   const spent = d.spend.reduce((x, y) => x + Number(y), 0);
   const max = Math.max(0.5, Math.ceil(Math.max(q.budget, spent) * 2) / 2);
   const lastHadLab = s.Lab;
-  return `<div class="row spread"><h2>${name(n)} · ${year(t)}</h2><span class="muted">Year ${t} of ${TURNS} · <span id="timer">${mmss(elapsed())}</span></span></div>
+  return `<div class="row spread"><h2><img class="face" src="${portrait(n)}" alt=""> ${name(n)} · ${year(t)}</h2><span class="muted">Year ${t} of ${TURNS} · <span id="timer">${mmss(elapsed())}</span></span></div>
   <p><small><b>Goal:</b> ${PROFILE[n].goal}</small></p>
   <div class="card"><h3>Your hand now</h3>${linkBars(s)}${statGrid(n)}</div>
   <div class="card"><h3>World and shocks</h3>${gauge(worldPressure(A.game))}${shockLines(n)}</div>
@@ -261,10 +316,11 @@ function resultScreen() {
     <p><small>Compute ${f1(h.compute)} (weakest: ${h.weakest}). Adoption ${pct(h.Adopt)}. Talent ${f1(h.Talent)}. Innovation ${f1(h.Innov)}.</small></p>
     ${shock}${warns.map(([k, txt]) => `<div class="alert ${k === 'ok' ? '' : k}">${txt}</div>`).join('') || '<p class="muted">No warnings.</p>'}
   </div>
+  ${paper(n)}
   ${last ? '' : `<div class="card"><h3>Looking ahead to ${year(t + 1)}</h3>${gauge(worldPressure(A.game))}${shockLines(n)}</div>`}
-  <div class="card"><h3>League</h3><table><tr><th>Country</th><th>Prosperity</th><th>Change</th><th>vs bot pace</th></tr>
+  <div class="card"><h3>World this year</h3>${worldMap({ mode: 'change' })}<h3>League</h3><table><tr><th>Country</th><th>Prosperity</th><th>Change</th><th>vs bot pace</th></tr>
     ${COUNTRIES.map((c) => { const hh = A.game.hist[c]; const d2 = hh[t].P - hh[t - 1].P; return `<tr class="${A.game.seats[c] === 'human' ? 'me' : ''}"><td>${name(c)} <small>${A.game.seats[c] === 'human' ? 'player' : 'bot'}</small></td><td>${f2(hh[t].P)}</td><td class="${d2 >= 0 ? 'up' : 'down'}">${sign(d2)}</td><td>${sign(hh[t].P - A.par.path[c][t])}</td></tr>`; }).join('')}</table>
-    ${Object.keys(A.botLines).length ? `<h3 style="margin-top:12px">What the bots did</h3>${Object.values(A.botLines).map((l) => `<p><small>${l}</small></p>`).join('')}` : ''}</div>
+    ${Object.keys(A.botLines).length ? `<details style="margin-top:12px"><summary>What the bots did (${Object.keys(A.botLines).length})</summary>${Object.values(A.botLines).map((l) => `<p><small>${l}</small></p>`).join('')}</details>` : ''}</div>
   <div class="sticky"><div><button class="primary" data-act="next">${last ? 'See final scores' : `On to ${year(t + 1)}`}</button></div></div>`;
 }
 
@@ -277,7 +333,7 @@ function chart() {
   return `<svg viewBox="0 0 ${W} ${H}" width="100%" role="img" aria-label="Prosperity by year">
     ${[0, 3, 6, 9].map((t) => `<text x="${x(t)}" y="${H - 8}" text-anchor="middle">${year(t)}</text>`).join('')}
     ${COUNTRIES.map((n) => `${A.game.seats[n] === 'human' ? `<path d="${line(A.par.path[n])}" fill="none" stroke="${COLOR[n]}" stroke-width="1.5" stroke-dasharray="5 5" opacity=".7"/>` : ''}
-      <path d="${line(A.game.hist[n].map((h) => h.P))}" fill="none" stroke="${COLOR[n]}" stroke-width="3"/>
+      <path d="${line(A.game.hist[n].map((h) => h.P))}" fill="none" stroke="${COLOR[n]}" stroke-width="${A.game.seats[n] === 'human' ? 3.5 : 1.5}" opacity="${A.game.seats[n] === 'human' ? 1 : 0.75}"/>
 `).join('')}
   </svg><p class="row">${COUNTRIES.map((n) => `<small style="color:${COLOR[n]}">\u25a0 ${n}</small>`).join(' ')}</p><p><small>Solid: what happened. Dashed: the bot’s pace for each player’s country (par).</small></p>`;
 }

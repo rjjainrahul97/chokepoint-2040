@@ -4,9 +4,13 @@ Play link: https://rjjainrahul97.github.io/chokepoint-2040/v3/
 
 The existing game at the root URL is unchanged. v3 is a separate playtest build of the country-reality rules in [V3_TURN_RESOLVER.md](V3_TURN_RESOLVER.md).
 
-## What testers get
-- Three countries: India, US and UAE. Each has a different starting hand and goal.
+## What testers get (v3.1)
+- Five playable countries: India, UAE, EU, Indonesia and Australia. Each has a different starting hand and a stretch goal that its own bot narrowly misses.
+- The US and China are always bots: too strong to hand to a player.
 - Each seat is a player or a bot. Bots fill every seat nobody plays.
+- Chips are a link like power or water. Infrastructure money builds the weakest link. Chips can only be bought up to a yearly licence quota (US 3, EU and Australia 1.5, India and UAE 1, Indonesia 0.8, China 0.6).
+- A newspaper each year: three clippings from made-up outlets react to what you and others did and suffered, with the effect underneath.
+- A world map, the existing cartoon envoys as portraits, and the league for all seven countries.
 - Pass-and-play: two or three players can share one phone. The game asks you to hand it over between players.
 - 9 years. Each year has one event (pick A or B) and one budget split across 6 lines. Borrowing and steering private money are optional.
 - After each year, a result card shows where prosperity came from, any shock, warnings, next year's forecast and a league table.
@@ -32,10 +36,14 @@ The existing game at the root URL is unchanged. v3 is a separate playtest build 
 - Whether they would play again, and why
 
 ## Bots
-The bots follow fixed rules, so the same situation always gets the same move. Each bot says one thing and does another:
+The bots follow fixed rules, so the same situation always gets the same move. Each bot says one thing and does another (the full list is on the start screen):
 - **India:** says it will build sovereign frontier models. In practice it funds adoption and quick fixes, licenses breakthroughs for cash and keeps R&D thin.
 - **US:** says the government will win the AI race. In practice it leaves most bets to private money, guards the grid and defends the frontier lab.
 - **UAE:** says it will be a sovereign AI lab. In practice it buys infrastructure, hosts other countries' AI, rents talent and doubles down on breakthroughs.
+- **EU:** says it will lead with trustworthy AI. In practice it regulates first, funds research and rents American clouds.
+- **Indonesia:** says it will be Southeast Asia's AI hub. In practice it sells land and power to neighbours' data centres and chases adoption.
+- **Australia:** says it will be a clean-energy AI superpower. In practice it hosts others' data centres and ships raw minerals.
+- **China:** says self-reliance in every layer. In practice it pours state money into chips and power and gives models away to win users.
 
 All bots react to the same signals a player sees:
 - next year's shock warning
@@ -48,5 +56,6 @@ Code: `v3/bots.js`. Calibration: `node tools/v3-bot-sweep.mjs`.
 
 ## Known limits
 - No online multiplayer. Each phone plays its own world; pass-and-play shares one.
-- Balance is a first pass. In Calm, a plan built on India's real hand (R&D, talent, some energy security) scores about 215 against an India par of about 148.
+- Balance is a first pass. In Calm, every playable country has a real-hand plan that beats its par by more than 20, and a frontier-lab push does worse than that plan (tests/v3-bots.test.mjs). Pars in Calm: India 148, UAE 402, EU 195, Indonesia 221, Australia 140. Scores compare growth, so compare each player with their own par, not with each other.
+- Breakthroughs (AI, cyber, quantum, nuclear, water, drugs) and pacts are not in yet. Research and timings are in V3_BREAKTHROUGHS.md.
 - The numbers are designed and partly sourced, not a forecast.

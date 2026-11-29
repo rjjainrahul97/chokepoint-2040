@@ -9,4 +9,4 @@
 - Keep private feedback screenshots and personal identifiers out of the public repository. Use original art and fictional representatives.
 
 Current revision: CHOKEPOINT 2035 v2.0 uses schema 4 and 18 turns. Read docs/PRODUCT_REVIEW_V2.md and the newest BUILD_STATE entry before the historical planning records. Preserve legacy-2040/ and its separate save key. Existing *.test.mjs regression files now target engine-legacy.js; modern.test.mjs targets the new engine facade.
-- Next design direction (29 Nov 2026): [docs/V3_TURN_RESOLVER.md](docs/V3_TURN_RESOLVER.md). Playtest build in `v3/` served at /v3/, separate from `src/`. `design/v3-resolver/` Python is calibration tooling, never a runtime; keep `v3/engine.js` in parity with it. Do not report v3 rules as part of the main game.
+- Next design direction (29 Nov 2026): [docs/V3_TURN_RESOLVER.md](docs/V3_TURN_RESOLVER.md). Playtest build in `v3/` served at /v3/, separate from `src/`. From v3.1 `v3/engine.js` is the source of truth; `design/v3-resolver/` Python records v3.0 and is never a runtime. Do not report v3 rules as part of the main game.

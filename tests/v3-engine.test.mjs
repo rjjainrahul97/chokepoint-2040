@@ -1,47 +1,81 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
-import { runPlans, scoreOf, newGame, resolveTurn, previewBudget, DEFAULT_PLANS } from '../v3/engine.js';
-import { COUNTRIES } from '../v3/data.js';
+import { newGame, resolveTurn, previewBudget, scoreOf, worldPressure } from '../v3/engine.js';
+import { botDecision } from '../v3/bots.js';
+import { COUNTRIES, C } from '../v3/data.js';
 
-const golden = JSON.parse(readFileSync(new URL('./fixtures/v3-golden.json', import.meta.url)));
-const close = (a, b, label) => assert.ok(Math.abs(a - b) < 1e-9, `${label}: js ${a} vs python ${b}`);
+// v3.0 matched design/v3-resolver/model2.py to 1e-9 (three countries). v3.1 changed the rules by design
+// (seven countries, buildable chips), so these tests check the engine's own invariants instead.
+const allBots = (s) => Object.fromEntries(COUNTRIES.map((n) => [n, botDecision(s, n)]));
 
-for (const [name, c] of Object.entries(golden)) {
-  test(`v3 engine matches model2.py: ${name}`, () => {
-    const state = runPlans(c.plans, c.scenario);
-    for (const n of COUNTRIES) {
-      const g = c.result[n], s = scoreOf(state, n);
-      close(s.score, g.score, `${n} score`);
-      assert.equal(s.goal, g.goal, `${n} goal`);
-      assert.equal(s.crises, g.crises, `${n} crises`);
-      assert.equal(s.flights, g.flights, `${n} flights`);
-      assert.deepEqual(s.hits, g.hits, `${n} hits`);
-      g.hist.forEach((row, t) => {
-        for (const [k, v] of Object.entries(row)) {
-          const js = state.hist[n][t][k];
-          if (typeof v === 'boolean') assert.equal(Boolean(js), v, `${n} t${t} ${k}`);
-          else close(js, v, `${n} t${t} ${k}`);
-        }
-      });
+test('v3.1 budget preview equals the resolved budget, and resolving never mutates the input', () => {
+  for (const sc of ['calm', 'race']) {
+    let s = newGame({ scenario: sc });
+    while (s.turn <= 9) {
+      const dec = allBots(s);
+      const previews = Object.fromEntries(COUNTRIES.map((n) => [n, previewBudget(s, n, dec[n]).budget]));
+      const before = JSON.stringify(s);
+      const next = resolveTurn(s, dec);
+      assert.equal(JSON.stringify(s), before);
+      for (const n of COUNTRIES) assert.ok(Math.abs(next.hist[n].at(-1).budget - previews[n]) < 1e-9, `${n} t${s.turn}`);
+      s = next;
     }
-  });
-}
-
-test('v3 budget preview equals the resolved budget and resolving never mutates the input state', () => {
-  let state = newGame({ scenario: 'race' });
-  for (let t = 1; t <= 9; t++) {
-    const dec = {};
-    for (const n of COUNTRIES) {
-      const p = DEFAULT_PLANS[n];
-      dec[n] = { event: p.event[t - 1], borrow: p.borrow[t - 1], target: p.target[t - 1], spend: p.spend[t - 1] };
-    }
-    const previews = Object.fromEntries(COUNTRIES.map((n) => [n, previewBudget(state, n, dec[n]).budget]));
-    const before = JSON.stringify(state);
-    const next = resolveTurn(state, dec);
-    assert.equal(JSON.stringify(state), before);
-    for (const n of COUNTRIES) close(next.hist[n].at(-1).budget, previews[n], `${n} t${t} budget preview`);
-    state = next;
+    assert.throws(() => resolveTurn(s, allBots(s)));
   }
-  assert.throws(() => resolveTurn(state, {}));
+});
+
+test('v3.1 stocks stay in bounds and chip purchases respect the yearly licence quota', () => {
+  let s = newGame({ scenario: 'race' });
+  while (s.turn <= 9) {
+    const before = Object.fromEntries(COUNTRIES.map((n) => [n, s.st[n].Chip]));
+    const dec = allBots(s);
+    // Pour everything into infrastructure so chips are the weakest link for chip-poor countries.
+    for (const n of ['India', 'Indonesia', 'UAE']) dec[n] = { ...dec[n], spend: [9, 0, 0, 0, 0, 0] };
+    const t = s.turn;
+    s = resolveTurn(s, dec);
+    for (const n of COUNTRIES) {
+      const st = s.st[n];
+      for (const k of ['Power', 'Grid', 'Water', 'DC', 'Chip', 'H']) assert.ok(st[k] >= 0 && st[k] <= 10, `${n} ${k} ${st[k]}`);
+      assert.ok(st.Adopt > 0 && st.Adopt <= 0.95);
+      assert.ok(st.Talent >= 0 && st.Talent <= C[n].TalCap + 1e-9);
+      // Chip gain from buying is capped; events and shocks can add or remove on top.
+      const eventMax = 3 + (t === 7 ? 3 : 0);
+      assert.ok(st.Chip - before[n] <= C[n].chipCap + eventMax + 1e-9, `${n} chip jump ${st.Chip - before[n]}`);
+    }
+  }
+});
+
+test('v3.1 world energy pressure rises over a game and is higher in the energy race', () => {
+  const path = (sc) => { let s = newGame({ scenario: sc }); const g = []; while (s.turn <= 9) { g.push(worldPressure(s)); s = resolveTurn(s, allBots(s)); } return g; };
+  const calm = path('calm'), race = path('race');
+  assert.ok(calm.at(-1) > calm[0] + 0.3, `calm ${calm}`);
+  race.forEach((g, i) => assert.ok(g > calm[i], `race year ${i + 1}`));
+});
+
+test('v3.1 seats: US and China are always bots, unknown seats default to bots', () => {
+  const s = newGame({ seats: { India: 'human', US: 'human', China: 'human', EU: 'human' } });
+  assert.equal(s.seats.US, 'bot');
+  assert.equal(s.seats.China, 'bot');
+  assert.equal(s.seats.India, 'human');
+  assert.equal(s.seats.EU, 'human');
+  assert.equal(s.seats.Indonesia, 'bot');
+  assert.ok(Number.isFinite(scoreOf(resolveTurn(s, allBots(s)), 'India').score));
+});
+
+test('v3.1 goal text on screen matches the goal the engine checks', async () => {
+  const { PROFILE } = await import('../v3/data.js');
+  const { goalMet } = await import('../v3/engine.js');
+  const base = { Adopt: 0, Talent: 0, Lab: 0, F: 99, interest: 9, HostRent: 0, Innov: 0, Own: 0, compute: 0, Chip: 0, H: 0 };
+  const cases = {
+    India: { Adopt: 0.45, Talent: 5 }, UAE: { HostRent: 3.5, Innov: 8 }, EU: { Adopt: 0.75, Own: 0.9 },
+    Indonesia: { Adopt: 0.45, compute: 6 }, Australia: { Innov: 7, HostRent: 2.5 },
+  };
+  for (const [n, hit] of Object.entries(cases)) {
+    assert.equal(goalMet(n, { ...base, ...hit }), true, `${n} at threshold`);
+    for (const [k, v] of Object.entries(hit)) assert.equal(goalMet(n, { ...base, ...hit, [k]: v - 0.01 }), false, `${n} below ${k}`);
+    for (const v of Object.values(hit)) {
+      const shown = v < 1 ? `${Math.round(v * 100)}%` : String(v);
+      assert.ok(PROFILE[n].goal.includes(shown), `${n} goal text should mention ${shown}: ${PROFILE[n].goal}`);
+    }
+  }
 });

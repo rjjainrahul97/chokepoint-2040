@@ -38,12 +38,19 @@ for (let y = 1; y <= 9; y++) {
   await playYear([0.25, 0.25, 0.2, 0.15, 0, 0.15]);
   await page.waitForSelector('[data-act="next"]');
   if (y === 1) { await overflow('result'); await shot('3-result'); }
+  const clips = await page.$$eval('.clip', (c) => c.length);
+  if (clips < 1) errors.push(`year ${y}: no newspaper clippings`);
+  const broken = await page.$$eval('img.face', (imgs) => imgs.filter((i) => !(i.complete && i.naturalWidth > 0)).map((i) => i.src));
+  if (broken.length) errors.push(`year ${y}: broken portraits ${broken.join(', ')}`);
+  if (!(await page.$('svg.map'))) errors.push(`year ${y}: world map missing`);
   await page.click('[data-act="next"]');
 }
 await page.waitForSelector('#resultText');
 await overflow('end'); await shot('4-end');
 const solo = await page.evaluate(() => document.getElementById('resultText').value);
 console.log('solo:', solo);
+const headlines = await page.evaluate(() => JSON.stringify(Object.values(window.__chokepointV3.state.papers || {})));
+console.log('last papers:', headlines.slice(0, 400));
 
 // Pass-and-play: India and UAE human, energy race; also check resume after reload mid-game
 await page.click('[data-act="home"]');

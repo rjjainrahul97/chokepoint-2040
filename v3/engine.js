@@ -1,6 +1,8 @@
-// CHOKEPOINT v3 turn resolver. Deterministic, no randomness, no network.
-// Mirrors design/v3-resolver/model2.py one to one; tests/v3-engine.test.mjs checks parity with a golden fixture.
-import { COUNTRIES, BUCKETS, LINKS, TURNS, C, G, DECK, SHOCKS, VARS, SCENARIOS } from './data.js';
+// CHOKEPOINT v3.1 turn resolver. Deterministic, no randomness, no network.
+// v3.0 (three countries) matched design/v3-resolver/model2.py to 1e-9. From v3.1 this file is the source of truth.
+// v3.1 changes: seven countries (US and China bot-only), chips are a buildable link, events can move
+// energy security (H) and world energy supply (Supply).
+import { COUNTRIES, BOT_ONLY, BUCKETS, LINKS, TURNS, C, G, DECK, SHOCKS, VARS, SCENARIOS } from './data.js?v=2';
 
 const clamp = (x, lo, hi) => Math.min(hi, Math.max(lo, x));
 const sum = (a) => a.reduce((x, y) => x + y, 0);
@@ -40,12 +42,14 @@ export function eventEffects(state, n, t, choice) {
 }
 
 function metric(name, s, interest) {
-  return { Power: s.Power, Talent: s.Talent, Interest: interest, Grid: s.Grid, Water: s.Water, Innov: s.Innov, Always: 0 }[name];
+  return { Power: s.Power, Talent: s.Talent, Interest: interest, Grid: s.Grid, Water: s.Water, Innov: s.Innov, H: s.H,
+    Adopt: s.Adopt, Always: 0 }[name];
 }
 
-export function newGame({ scenario = 'calm', seats = { India: 'human', US: 'bot', UAE: 'bot' } } = {}) {
+export function newGame({ scenario = 'calm', seats = { India: 'human' } } = {}) {
+  seats = Object.fromEntries(COUNTRIES.map((n) => [n, seats[n] === 'human' && !BOT_ONLY.includes(n) ? 'human' : 'bot']));
   const rowMult = (SCENARIOS[scenario] || SCENARIOS.calm).rowMult;
-  const state = { version: 'v3.0', scenario, rowMult, turn: 1, seats: { ...seats },
+  const state = { version: 'v3.1', scenario, rowMult, turn: 1, seats: { ...seats }, supplyBonus: 0,
     choices: {}, st: {}, hist: {}, rec: {}, boostAdded: {}, log: [] };
   for (const n of COUNTRIES) {
     const k = C[n];
@@ -66,7 +70,7 @@ export const isOver = (state) => state.turn > TURNS;
 // World energy pressure for the coming turn: set by last year's demand of all players plus the rest of the world.
 export function worldPressure(state, t = state.turn) {
   return (state.rowMult * (G.rowE0 + G.rowEstep * t) + sum(COUNTRIES.map((n) => state.rec[n].demand.at(-1)))) /
-    (G.supE0 + G.supEstep * t);
+    (G.supE0 + G.supEstep * t + (state.supplyBonus || 0));
 }
 
 // Money available this turn, given this country's own event choice, borrowing and incentive target.
@@ -130,17 +134,30 @@ export function resolveTurn(prev, decisions) {
   for (const n of COUNTRIES) { // pass 2: stocks and outcomes
     const k = C[n], s = state.st[n], q = pre[n], e = q.e, E = q.E, rec = state.rec[n];
     rec.Ehedge.push(E[5]);
-    const H = Math.min(10, s.H + G.hedgeCoef * rec.Ehedge[rec.Ehedge.length - 3]);
+    const H = Math.min(10, Math.max(0, s.H + G.hedgeCoef * rec.Ehedge[rec.Ehedge.length - 3] + e.H));
     const M = 1 + Math.max(0, Gp - 1) * G.mCoef * k.importDep * (1 - H / 10);
     const erosion = Math.max(0, Gp - 1) * k.importDep * (1 - H / 10) * G.erosion;
-    const links = [s.Power + e.Power - erosion + G.hedgePower * (H - s.H), s.Grid + e.Grid, s.Water + e.Water, s.DC + e.DC];
+    // Five links: power, grid, water, data centres, chips. Infrastructure money builds the weakest one.
+    const links = [s.Power + e.Power - erosion + G.hedgePower * (H - s.H), s.Grid + e.Grid, s.Water + e.Water, s.DC + e.DC,
+      s.Chip + e.Chip];
     const wi = argminFirst(links);
-    const costs = [k.cost[0] * M, k.cost[1] * M, k.cost[2], k.cost[3]];
-    links[wi] += E[0] / costs[wi];
-    for (let i = 0; i < 4; i++) links[i] = clamp(links[i], 0, 10);
-    const powerBuild = wi === 0 ? E[0] : 0;
-    const chip = clamp(s.Chip + e.Chip, 0, 10);
-    const compute = Math.min(...links, chip);
+    const costs = [k.cost[0] * M, k.cost[1] * M, k.cost[2], k.cost[3], k.cost[4]];
+    // Chips can only be bought up to the yearly export-licence quota (chipCap). Money left over
+    // spills to the next weakest physical link.
+    let money = E[0], powerBuild = 0, chipBought = 0;
+    const build = (i) => {
+      let pts = money / costs[i];
+      if (i === 4) pts = Math.min(pts, Math.max(0, k.chipCap - chipBought));
+      pts = Math.min(pts, Math.max(0, 10 - links[i]));
+      links[i] += pts; money -= pts * costs[i];
+      if (i === 4) chipBought += pts;
+      if (i === 0) powerBuild += pts * costs[i];
+    };
+    build(wi);
+    if (money > 1e-9) build(argminFirst(links.map((v, i) => (i === wi ? Infinity : v))));
+    for (let i = 0; i < 5; i++) links[i] = clamp(links[i], 0, 10);
+    const chip = links[4];
+    const compute = Math.min(...links);
     const others = sum(COUNTRIES.filter((m) => m !== n).map((m) => state.rec[m].Etal.at(-1)));
     const leak = Math.max(0, k.leak0 - G.retain * E[2]) + G.poach * others;
     const talent = Math.min(k.TalCap, Math.max(0, s.Talent * (1 - leak) + G.talCoef * E[2] + e.Talent));
@@ -158,10 +175,11 @@ export function resolveTurn(prev, decisions) {
     state.st[n] = s2;
     const o = outcomes(n, s2, t, q.interest);
     Object.assign(o, { budget: q.budget, fuel: q.fuel, crisis: q.crisis, flight: q.flight, hit: q.hit, shock: q.shock,
-      G: Gp, M, leak, weakest: chip < Math.min(...links) ? 'Chip access' : LINKS[wi], built: LINKS[wi], spent: q.spent,
+      G: Gp, M, leak, weakest: LINKS[argminFirst(links)], built: LINKS[wi], spent: q.spent,
       scale: q.scale, E, pv: q.pv, borrow: q.borrow, target: q.target });
     state.hist[n].push(o);
-    rec.demand.push(G.aiEnergy * k.E * adopt + powerBuild + G.hedgeDemand * E[5]);
+    rec.demand.push(G.aiEnergy * k.E * adopt + G.buildDemand * powerBuild + G.hedgeDemand * E[5]);
+    state.supplyBonus = (state.supplyBonus || 0) + e.Supply;
     rec.stress.push((q.interest + Math.max(0, q.fuel)) / (k.d * k.N));
     rec.compute.push(compute);
     report.countries[n] = { decision: { event: decisions[n].event, borrow: q.borrow, target: q.target, spend: q.spend },
@@ -174,7 +192,9 @@ export function resolveTurn(prev, decisions) {
 
 export function goalMet(n, last) {
   return { India: last.Adopt >= 0.45 && last.Talent >= 5, US: last.Lab >= last.F && last.interest <= 1.6,
-    UAE: last.HostRent >= 1.0 }[n];
+    UAE: last.HostRent >= 3.5 && last.Innov >= 8, EU: last.Adopt >= 0.75 && last.Own >= 0.9,
+    Indonesia: last.Adopt >= 0.45 && last.compute >= 6,
+    Australia: last.Innov >= 7 && last.HostRent >= 2.5, China: last.Lab >= last.F - 1 && last.Chip >= 6 }[n];
 }
 
 export function scoreOf(state, n) {
@@ -188,7 +208,7 @@ export function scoreOf(state, n) {
 
 // Run fixed plans (used by tests and the Python parity check). plans[n] = { event:[9], borrow:[9], target:[9], spend:[[6]x9] }
 export function runPlans(plans, scenario = 'calm') {
-  let state = newGame({ scenario, seats: { India: 'bot', US: 'bot', UAE: 'bot' } });
+  let state = newGame({ scenario, seats: Object.fromEntries(COUNTRIES.map((n) => [n, 'bot'])) });
   for (let t = 1; t <= TURNS; t++) {
     const dec = {};
     for (const n of COUNTRIES) {
@@ -203,9 +223,3 @@ export function runPlans(plans, scenario = 'calm') {
 export function plan(event, borrow, target, spend) {
   return { event: [...event], borrow: Array(9).fill(borrow), target: Array(9).fill(target), spend: Array(9).fill(spend) };
 }
-
-export const DEFAULT_PLANS = {
-  India: plan('AAABBAAAA', 0, 'Adoption', [0.8, 0.4, 0.6, 0.5, 0, 0]),
-  US: plan('AAAABABAA', 0, 'Infrastructure', [0.5, 0.2, 0, 0, 0.2, 0]),
-  UAE: plan('AAABAAAAA', 0, 'Infrastructure', [3.0, 1.5, 1.5, 1.5, 1.5, 0.5]),
-};

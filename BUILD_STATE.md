@@ -1,3 +1,32 @@
+# CHOKEPOINT v3.1 playtest build (separate route)
+
+Build ID: CP-V3.1-PLAYTEST-20261129
+Status: LIVE PLAYTEST ROUTE at /v3/. The main 2035 game, src/ engine, saves and root URL are unchanged.
+Public URL: https://rjjainrahul97.github.io/chokepoint-2040/v3/
+
+[SRC] What changed since v3.0, following Rahul's 29 Nov playtest notes:
+- **Roster:** seven countries. India, UAE, EU, Indonesia and Australia are playable; the US and China are bot-only. New country hands come from the 12-country factor sheet; numbers marked [ASM] in v3/data.js are judgement.
+- **Cards:** all event cards rewritten as real dilemmas. The India data-centre card now offers fast-tracking (more data centres, water strain) against Indian partners (fewer data centres, more innovation).
+- **Chips:** chips are the fifth link. Infrastructure money builds the weakest link, and chips are capped by a yearly licence quota, with leftover money spilling to the next weakest link. Events can move energy security and world energy supply.
+- **Newspaper:** v3/news.js prints up to three clippings a year from eight made-up outlets, each with the factual effect underneath. Lines follow Rahul's ratings of 20 sample headlines.
+- **Visuals:** a world map of the seven countries, coloured by role and by this year's change; the existing cartoon envoys as portraits; animated clippings.
+
+[SRC] Calibration (tools/v3-bot-sweep.mjs plus policy searches). Pars in Calm: India 148, UAE 402, EU 195, Indonesia 221, Australia 140. Every playable country has:
+- a stretch goal its own bot narrowly misses
+- a real-hand plan that beats its par by more than 20
+- a frontier-lab push that does worse than that plan
+- doing nothing scoring below par
+
+World energy pressure rises from about 0.87 to 1.60 in Calm and runs higher in the Energy race.
+
+[SRC] Tests: npm test, 55 passed. The v3.0 golden parity test against model2.py was retired on purpose because the rules changed; v3.1 invariants, bot behaviour, per-country thesis and goal-text checks replace it. tools/v3-browser-check.mjs ran a solo game and a pass-and-play race (with reload and resume) in Chrome at 390x844, with newspaper clippings, portraits and map present every year and no errors or overflow.
+
+[GAP] Breakthroughs (docs/V3_BREAKTHROUGHS.md) and pacts are researched but not built. Human playtest of v3.1 not yet run.
+
+Rollback: revert the v3.1 commit; the v3.0 build is the previous commit on main.
+
+---
+
 # CHOKEPOINT v3 playtest build (separate route)
 
 Build ID: CP-V3-PLAYTEST-20261129
