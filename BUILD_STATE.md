@@ -21,7 +21,9 @@ World energy pressure rises from about 0.87 to 1.60 in Calm and runs higher in t
 
 [SRC] Tests: npm test, 55 passed. The v3.0 golden parity test against model2.py was retired on purpose because the rules changed; v3.1 invariants, bot behaviour, per-country thesis and goal-text checks replace it. tools/v3-browser-check.mjs ran a solo game and a pass-and-play race (with reload and resume) in Chrome at 390x844, with newspaper clippings, portraits and map present every year and no errors or overflow.
 
-[GAP] Breakthroughs (docs/V3_BREAKTHROUGHS.md) and pacts are researched but not built. Human playtest of v3.1 not yet run.
+[SRC] First human play of v3.1 (Rahul, 29 Nov 2026): EU, Calm world, score 220.7 vs par 194.7 (+26.0), goal missed, 1 shock hit, time 13:31 (above the 12-minute target), events ABAAAAAAA. His verdict: no world events, crises, pacts or breakthroughs were visible.
+
+[GAP] World events, crisis meters, breakthroughs and pacts are not built. Plan: docs/V3_2_PLAN.md. The 3-player playtest has not been run.
 
 Rollback: revert the v3.1 commit; the v3.0 build is the previous commit on main.
 
