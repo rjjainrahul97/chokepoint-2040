@@ -1,3 +1,35 @@
+# CHOKEPOINT v3 playtest build (separate route)
+
+Build ID: CP-V3-PLAYTEST-20261129
+Status: LIVE PLAYTEST ROUTE at /v3/. The main 2035 game, src/ engine, saves and root URL are unchanged.
+Public URL: https://rjjainrahul97.github.io/chokepoint-2040/v3/
+
+[SRC] Rules: the country-reality turn resolver in docs/V3_TURN_RESOLVER.md, with three countries (India, US, UAE) over 9 years. It includes a shared energy market, country shock decks, fiscal crisis and investor flight. v3/engine.js ports design/v3-resolver/model2.py. tests/v3-engine.test.mjs matches every recorded value to 1e-9 in the calm, race-without-energy-security and race-with-energy-security scenarios (golden fixture from export_golden.py). Budget preview equals the resolved budget, and resolving never mutates the input state.
+
+[SRC] Bots: v3/bots.js is rule-based and deterministic, with a persona per country (stated vs real behaviour). Bots react to next year's warning, world energy pressure, the weakest link, debt stress and the lab gap. tests/v3-bots.test.mjs checks that bots:
+- are deterministic, never overspend and choose valid options
+- buy energy security when energy is scarce
+- preserve the thesis: India's real-hand plan beats par by more than 20, while a lab push and doing nothing score below par.
+
+All-bot pars (calm): India 148.3, US 122.3, UAE 236.3. Race: 136.0, 110.0, 259.0.
+
+[SRC] UI: v3/index.html, app.js and style.css, mobile-first:
+- seat setup (player or bot) with pass-and-play
+- each year: one event, a budget preview with every term shown, six sliders and an optional borrowing/steering panel
+- after each year: a result card (where prosperity came from, shock hit or miss, warnings, next-year forecast, league, what the bots did)
+- final screen: ranking against par, prosperity chart, facilitator swing panel, copyable result line with time
+- save/resume under key chokepoint_v3_save; device leaderboard under chokepoint_v3_runs.
+
+tools/v3-browser-check.mjs played a full solo calm game and a two-player pass-and-play energy race in Chrome at 390x844. The race game was reloaded and resumed in year 4. No console errors, no horizontal overflow.
+
+[SRC] Full suite: npm test, 50 tests (43 existing plus 7 v3) passed.
+
+[GAP] Human playtest not yet run. Pass criteria: under 12 minutes per 9-year run, and 2 of 3 swings explained (docs/V3_PLAYTEST.md). No online multiplayer. Balance is a first pass. Physical phone timing is unverified.
+
+Rollback: delete the v3/ folder in a new commit. Nothing else depends on it.
+
+---
+
 # CHOKEPOINT 2035 playability release
 
 Build ID: CP2035-20261114-PLAYABILITY

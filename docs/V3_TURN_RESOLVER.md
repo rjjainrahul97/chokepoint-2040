@@ -1,8 +1,13 @@
 # CHOKEPOINT v3 design: country-reality turn resolver
 
-Status (29 Nov 2026): design prototype only. It is not in the shipped game. The browser engine in `src/` is unchanged.
+Status (29 Nov 2026): playtest build live at [/v3/](https://rjjainrahul97.github.io/chokepoint-2040/v3/), with rule-based bots in empty seats. The main game at the root URL and its engine in `src/` are unchanged. Tester guide: [V3_PLAYTEST.md](V3_PLAYTEST.md).
 
-The prototype is a private Google Sheet for India, US and UAE. Its Python twin is in [design/v3-resolver/](../design/v3-resolver/). Both produce the same scores to 3 decimals. The Python is calibration tooling, not a runtime: the shipped game stays deterministic browser JavaScript.
+Three implementations agree:
+- the private Google Sheet prototype
+- the Python calibration model in [design/v3-resolver/](../design/v3-resolver/)
+- the browser engine in `v3/engine.js`
+
+`tests/v3-engine.test.mjs` checks the browser engine against the Python model to 1e-9 in three scenarios. Python is calibration tooling only; the game runs as deterministic browser JavaScript.
 
 ## Thesis
 Building a frontier lab is one path, not the finish line. Play your country's real hand.
@@ -71,7 +76,12 @@ Score = 100 x prosperity growth + 5 x resilience + 25 if the country goal is met
 - `design/v3-resolver/race.py` and `sweep2.py`: energy-race scenarios and strategy sweeps.
 - `design/v3-resolver/gen2.py`: generates the Sheet formulas from model2.
 - `design/v3-resolver/factors/`: 12-country factor scores, definitions, lever map and generators.
+- `design/v3-resolver/export_golden.py`: writes the golden fixture for the browser parity test.
+- `v3/`: playtest build (engine, bots, page). `tools/v3-bot-sweep.mjs` and `tools/v3-browser-check.mjs` are its checks.
 - `design/v3-resolver/jev_requests.json`: offline-only plan for bot personas and card QA. It holds no API key and must never hold one.
 
+## Bots
+Rule-based and deterministic (`v3/bots.js`). Each bot says one thing and does another, and reacts to the same signals a player sees. Par in the playtest build is the score a bot gets playing your country, with bots in the other seats. In Calm, the all-bot pars are about India 148, US 122 and UAE 236.
+
 ## Next step and acceptance
-Paper test with 3 players: one calm game and one energy race. It passes when each player finishes 9 years in under 12 minutes and can explain 2 of 3 consequences. Only rules that pass get ported into the JavaScript engine, with tests. Multiplayer, bots in empty seats and the ranking dashboard come after that.
+Playtest with 3 players at /v3/: one calm game and one energy race. It passes when each player finishes 9 years in under 12 minutes and can explain 2 of 3 consequences. Only rules that pass get ported into the JavaScript engine, with tests. Multiplayer, bots in empty seats and the ranking dashboard come after that.

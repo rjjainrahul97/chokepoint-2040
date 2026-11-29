@@ -12,7 +12,7 @@ Implementation: deterministic browser JavaScript plus SVG, no runtime library, l
 
 Known limits: fixed-maturity loans, a general diplomatic inbox and full personal/coalition politics remain future work. Phone-width Chrome tests do not establish physical Safari/Android performance or human enjoyment. See the review for precise implemented rules.
 
-Next design (prototype, not shipped): [v3 country-reality turn resolver](docs/V3_TURN_RESOLVER.md). One event and one budget a year, weakest-link compute, a shared energy market, country shock decks and warned failure states. Calibration model in [design/v3-resolver/](design/v3-resolver/).
+**Playtest v3:** [play the country-reality build](https://rjjainrahul97.github.io/chokepoint-2040/v3/) (India, US, UAE; bots fill empty seats; pass-and-play). [Tester guide](docs/V3_PLAYTEST.md) · [rules](docs/V3_TURN_RESOLVER.md). One event and one budget a year, weakest-link compute, a shared energy market, country shock decks and warned failure states. Calibration model in [design/v3-resolver/](design/v3-resolver/).
 
 Rollback checkpoint: `rollback/pre-2035-playability` at `b7aeb9328522b0e78c07a4ad9893462b37af4172`. Restore runtime files in a new commit; retain both save keys, portraits and legacy assets.
 
