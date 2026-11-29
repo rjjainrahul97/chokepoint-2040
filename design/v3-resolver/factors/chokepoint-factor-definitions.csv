@@ -1,0 +1,22 @@
+Factor,Metric,Scoring (5 to 1),Source
+Private AI capital,"Private AI investment 2024, USD bn","5: >=50, 4: >=5, 3: >=2, 2: >=1, 1: rest",Stanford AI Index 2025 (via Statista)
+State and sovereign capital,"Judgement: sovereign funds, state funds, public R&D muscle","Judgement, 1 to 5","ASM: fund sizes from public reporting, to be sourced"
+Talent pool,Judgement: share of elite AI researchers by undergrad origin,"Judgement, 1 to 5",Carnegie China / MacroPolo Global AI Talent Tracker
+Talent pull,Keeps and attracts talent: retention rate and net flow,"Judgement, 1 to 5","Carnegie China AI talent 2025 (US 89%, KR 77%, CN 69%, Europe 60% retention)"
+Frontier labs,Notable AI models 2024 and named labs,"Judgement, 1 to 5","Stanford AI Index 2025 (US 40, China 15, Europe 3 notable models)"
+Advanced chip fabs,"Share of global <=16nm foundry capacity 2023, %","5: >=30, 4: >=10, 3: >=5, 2: >=1, 1: rest","TrendForce 2023 (TW 68, US 12, KR 11, CN 8)"
+Manufacturing base,"Share of global manufacturing value added 2024, %","5: >=20, 4: >=5, 3: >=2, 2: >=1, 1: rest",World Bank via Cargoson 2024
+Power per person,"Electricity use per capita 2024, MWh","5: >=12, 4: >=9, 3: >=6, 2: >=3, 1: rest",Ember Global Electricity Review 2025; '~' values approximate
+Grid hook-up speed,Judgement: how fast a new large load gets connected,"Judgement, 1 to 5",ASM; US: Works in Progress (median 55 months by 2023)
+Water headroom,Inverse of baseline water stress,"Judgement, 1 to 5",WRI Aqueduct 4.0 categories; FAO SDG 6.4.2 where Aqueduct not found
+Land headroom,People per km2 (lower is better),"5: <30, 4: <100, 3: <200, 2: <400, 1: rest",World Bank population and land area; approximate
+Data centre base,"Operational data centre capacity, GW","Judgement, 1 to 5",Cushman & Wakefield 2025; McKinsey 2025; sources disagree for China
+AI adoption,"Working-age population using AI, H2 2025, %","5: >=40, 4: >=30, 3: >=20, 2: >=15, 1: rest",Microsoft AI Diffusion Report 2025 H2
+Fiscal room,"General government gross debt 2024, % of GDP (lower is better)","5: <40, 4: <60, 3: <90, 2: <120, 1: rest",IMF Fiscal Monitor 2025; '~' values approximate
+Direct control share,Share of AI and infrastructure spend the state steers directly,0 to 1,ASM judgement
+
+Confidence codes,V = verified this session; A = approximate; J = judgement (ASM),,
+
+Non-player chokepoints,Fact,Game role,
+Taiwan,"~68% of global <=16nm foundry capacity (2023, TrendForce)","Sells, rations, or gets disrupted. Players negotiate access.",
+Netherlands,ASML is the only supplier of EUV lithography machines,Export licences decide who can build leading-edge fabs.,

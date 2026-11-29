@@ -1,0 +1,31 @@
+{
+  "purpose": "Offline use of TypeSafe Jev for CHOKEPOINT. Never called at runtime: results are frozen into tables the game samples with its seeded dice, so replays stay exact.",
+  "setup": {
+    "plugin": "OpenJev for Claude Code (skill + jev MCP server), from the Anthropic plugin directory",
+    "api_key": "TypeSafe API key held in the plugin settings or environment only. Never in the Sheet, the repo, a prompt or a log.",
+    "cost_note": "Input-billed per million tokens; this batch is a few hundred short requests."
+  },
+  "job_1_bot_personas": {
+    "goal": "Probability tables for how each country's bot answers each event card, so bots behave like the country rather than a fixed script.",
+    "state_template": "Country: {country}. Year {turn} of 9. Stated strategy: {stated}. Real habits: {habits}. Weakest link: {weakest}. Talent {talent}/10, debt interest {interest}, investor confidence {conf}. Event: {headline}. Option A: {option_a}. Option B: {option_b}.",
+    "questions": [
+      {"type": "choice", "name": "event_choice", "prompt": "Which option would this government most likely choose, given its real habits rather than its stated strategy?", "options": {"A": "{option_a}", "B": "{option_b}"}},
+      {"type": "choice", "name": "incentive_target", "prompt": "Where would this government steer private money this year?", "options": {"None": "No incentive", "Infrastructure": "Power, grid, water, data centres", "R&D bets": "Research bets", "Talent": "Researchers and skills", "Adoption": "AI use across the economy", "Frontier lab": "A national frontier lab"}}
+    ],
+    "personas": {
+      "India": {"stated": "AI for All; sovereign models", "habits": "Talent leaves for better pay abroad; red tape slows approvals; pressure for quick visible returns"},
+      "US": {"stated": "Lead the frontier", "habits": "Private capital funds bets fast; grid permits are slow; policy swings with elections; debt interest rising"},
+      "UAE": {"stated": "Global AI hub", "habits": "Decides fast and pays well; small home talent base; chip access depends on US approval"}
+    },
+    "output": "One row per country x turn x question: probabilities, confidence. Freeze into the Setup tab as bot tables."
+  },
+  "job_2_card_qa": {
+    "goal": "Screen every event card before release.",
+    "state_template": "Card for {country}: {headline}. Option A: {option_a}. Option B: {option_b}.",
+    "questions": [
+      {"type": "score", "name": "clarity", "prompt": "Can a first-time player understand the trade-off within 10 seconds?", "levels": ["Confusing", "Unclear", "Understandable", "Clear", "Instantly clear"]},
+      {"type": "noul", "name": "stereotype", "prompt": "Does this card rely on a stereotype about the country rather than a sourced constraint?"}
+    ],
+    "rule": "Treat results as a filter, not a judge: calibration varies by task. Any card with clarity below Understandable or stereotype probability above 0.3 goes to Rahul for a rewrite."
+  }
+}
