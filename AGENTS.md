@@ -1,6 +1,6 @@
 # Repository working instructions
 
-- Read [docs/NEXT_VERSION_PLAN.md](docs/NEXT_VERSION_PLAN.md) before next-version work, plus [BUILD_STATE.md](BUILD_STATE.md) and [README.md](README.md). The latest user request governs.
+- Current direction (30 Nov 2026): read [README.md](README.md) and [docs/V3_TURN_RESOLVER.md](docs/V3_TURN_RESOLVER.md) for the game's philosophy, rules and roadmap. Then read [docs/V3_2_PLAN.md](docs/V3_2_PLAN.md) for the next step and [BUILD_STATE.md](BUILD_STATE.md) for verified state. [docs/NEXT_VERSION_PLAN.md](docs/NEXT_VERSION_PLAN.md) covers only the older 2035 game in `src/`. The latest user request governs.
 - Current v1.3 repair retains 2040/28 turns and adds elective credit plus the thesis/outcome brief. See BUILD_STATE for release verification. Target v2 is CHOKEPOINT 2035, 18 half-years, 2027 H1 through 2035 H2. Planned mechanics are not shipped mechanics.
 - Preserve the existing public URL, useful assets, legacy saves and rollback history. No unrelated deletions, permission changes or paid services.
 - Keep deterministic JavaScript rules authoritative across turns, gates, forecasts and tests. No server/Python/runtime LLM needed.

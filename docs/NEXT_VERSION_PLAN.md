@@ -1,3 +1,5 @@
+> Superseded direction (30 Nov 2026): the game's current philosophy, rules and roadmap live in [V3_TURN_RESOLVER.md](V3_TURN_RESOLVER.md) and [V3_2_PLAN.md](V3_2_PLAN.md). This file remains the contract for the older CHOKEPOINT 2035 game in `src/` only.
+
 > Current implementation note: CHOKEPOINT 2035 v2.0 now implements the first playability release. Read [PRODUCT_REVIEW_V2.md](PRODUCT_REVIEW_V2.md) and [BUILD_STATE.md](../BUILD_STATE.md) for shipped rules, evidence and remaining gaps. Historical “not implemented” statements below describe earlier planning states. Fixed-term debt and a general diplomatic system remain future work.
 
 # CHOKEPOINT 2035: next-version goal and game logic

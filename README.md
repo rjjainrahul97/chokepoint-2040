@@ -1,4 +1,44 @@
-# CHOKEPOINT 2035 v2.0
+# CHOKEPOINT
+
+**Building a frontier lab is one path, not the finish line. Play your country's real hand.**
+
+[Play v3 (playtest)](https://rjjainrahul97.github.io/chokepoint-2040/v3/) · [Play the 2035 game](https://rjjainrahul97.github.io/chokepoint-2040/) · [Rules and philosophy](docs/V3_TURN_RESOLVER.md) · [Tester guide](docs/V3_PLAYTEST.md) · [Build plan](docs/V3_2_PLAN.md) · [Build state](BUILD_STATE.md)
+
+CHOKEPOINT is a free, mobile-first strategy game about national AI. It started as "can AI-powered R&D make a country sovereign and prosperous?" That question has been sharpened into the thesis above.
+
+People misjudge what matters in AI. Countries are not on a level field and a frontier model is not the scoreboard. A country's AI prosperity depends on its real constraints:
+- power, water, grid, data centres and chips
+- talent that stays or leaves
+- capital, debt and what other countries do to the same markets
+
+You win by fixing your binding constraint, getting AI used across your economy, and owning enough of the stack to keep the value at home.
+
+## The current game (v3.2 playtest)
+- **Countries:** play India, the UAE, the EU, Indonesia or Australia. The US and China are always bots, too strong to hand to a player. Empty seats are bots, and 2 or 3 players can pass one phone.
+- **Real hands:** each country has a sourced starting hand and its own stretch goal. You are scored against **par**, the score a rule-based bot gets with the same hand.
+- **Turns:** 9 years (2027 to 2035), about 10 minutes. Each year is one event card (A or B) and one budget split across six lines.
+- **Weakest link:** compute is capped by the weakest of power, grid, water, data centres and chips. Chips are bought under a yearly export-licence quota.
+- **Partial control:** you place only part of your country's money; private investors place the rest and you can only steer them.
+- **The world acts on you:**
+  - one shared energy market
+  - a world event every year, timed from research (AI agents, ransomware, quantum scare, small reactors, water shortages and cheap desalination)
+  - shocks forecast a year ahead
+  - crisis meters for debt, energy, water and cyber that turn into crises when full
+- **Stated and real behaviour:** bots say one thing and do another, like real governments.
+- **Consequences on screen:** each year shows where prosperity came from and a world map. A front page from eight made-up outlets mocks every government's hypocrisy equally.
+
+**Status:** playtest. Rahul's first run took 13:31 against a 12-minute target.
+- **Coming next:** research breakthroughs with IP, licensing and copying; pacts (chips, factories, energy, talent, water); then speed work and a 3-player playtest. Details in [docs/V3_2_PLAN.md](docs/V3_2_PLAN.md).
+
+**How it is built:**
+- deterministic browser JavaScript and SVG
+- no login, server, analytics, paid API or runtime LLM
+- `v3/` is separate from the 2035 game in `src/`, with its own save key
+- tests: `npm test`; calibration: `node tools/v3-bot-sweep.mjs`; phone-size Chrome check: `node tools/v3-browser-check.mjs`
+
+---
+
+## The main game: CHOKEPOINT 2035 v2.0 (earlier design)
 
 [Play](https://rjjainrahul97.github.io/chokepoint-2040/) · [Continue a 2040 campaign](https://rjjainrahul97.github.io/chokepoint-2040/legacy-2040/)
 
@@ -11,8 +51,6 @@ New in this release: supplied cartoon representatives, state-driven briefs, fore
 Implementation: deterministic browser JavaScript plus SVG, no runtime library, login, analytics or paid API. Portraits load per active encounter, not as a 38-image preload. Testing: `npm test`; `node tools/modern-sweep.mjs`. The latter records 12 countries x 24 seeds x 11 policies, with per-country CSV evidence.
 
 Known limits: fixed-maturity loans, a general diplomatic inbox and full personal/coalition politics remain future work. Phone-width Chrome tests do not establish physical Safari/Android performance or human enjoyment. See the review for precise implemented rules.
-
-**Playtest v3.1:** [play the country-reality build](https://rjjainrahul97.github.io/chokepoint-2040/v3/) (play India, UAE, EU, Indonesia or Australia; the US and China are bots; pass-and-play; a world event every year, crisis meters and a satirical newspaper). [Tester guide](docs/V3_PLAYTEST.md) · [rules](docs/V3_TURN_RESOLVER.md). One event and one budget a year, weakest-link compute, a shared energy market, country shock decks and warned failure states. Calibration model in [design/v3-resolver/](design/v3-resolver/).
 
 Rollback checkpoint: `rollback/pre-2035-playability` at `b7aeb9328522b0e78c07a4ad9893462b37af4172`. Restore runtime files in a new commit; retain both save keys, portraits and legacy assets.
 
