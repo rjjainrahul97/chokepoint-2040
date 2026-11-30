@@ -1,3 +1,53 @@
+# CHOKEPOINT v3.2 Steps 2 and 3: breakthroughs and pacts (separate route)
+
+Build ID: CP-V3.2-S23-20261130
+Status: LIVE PLAYTEST ROUTE at /v3/. The main 2035 game is unchanged. Older v3 saves are ignored (version v3.2.3).
+
+[SRC] What changed:
+- **v3/research.js (Step 2):**
+  - Six research tracks.
+  - Seven breakthroughs: cyber defence 2029, AI-designed drug 2030, AI research agents 2031, desalination 2032, factory-built reactors 2033, brain-cell compute 2034, and fusion after 2035 unless pulled in by an all-in push.
+  - World funding pulls a breakthrough forward one year. Desalination slips a year if nobody funds water.
+  - The top funder owns the IP and earns royalties for 3 years.
+  - Other countries license, copy (generics style, with trade retaliation and a US chip-quota cut when the owner is the US), co-develop (half price, arrives next year) or skip.
+  - Sales scale with factories: own, China or Japan.
+- **v3/pacts.js (Step 3):**
+  - Six pact types: US chips, China factories, energy supply, talent, water tech, Japan factories.
+  - Offers from bots and Japan from 2028 to 2034. Bots only offer what they would sign.
+  - One proposal a year; bots answer by rule and the screen shows the answer first.
+  - Breaking costs confidence and cash, and brings a worse-terms renegotiation.
+  - In pass-and-play, a proposal to another human arrives on their next turn.
+  - Pacts start the year after signing, so the budget preview stays exact.
+- **Engine and bots:**
+  - The budget now shows cash from research and from pacts.
+  - Bots pick tracks and answer breakthroughs and offers by persona; they avoid copying US tech when short of chips.
+- **Moved out of the world events:** the first AI drug and cheap desalination became breakthroughs. Cyber defence also softens the 2028 ransomware and 2030 quantum hits.
+- **Page:**
+  - A "Breakthroughs and pacts" card, plus an R&D track picker and research race in the budget.
+  - On the result screen: who got each breakthrough, a pact list and a map with pact lines.
+  - Breakthroughs and offers due next year appear in "Looking ahead".
+  - The share line now includes IP owned and held, and pacts signed.
+- **News:** breakthrough lines (landing, owner, licence, copy, co-develop, skip) and pact lines with hypocrisy. Jokes do not repeat within a game.
+
+[SRC] Calibration in Calm, all bots:
+- Every breakthrough lands on its base year.
+- IP owners: UAE (cyber defence, desalination), EU (drug), US (agents, brain-cell compute), China (reactors).
+- Pars: India 206, UAE 425, EU 222, Indonesia 207, Australia 155.
+- Goals raised so bots still narrowly miss them: UAE innovation 9, EU adoption 80%, Australia innovation 10.
+- Every real-hand plan meets its goal and beats par by more than 20 (India +57, UAE +46, EU +69, Indonesia +144, Australia +32). A frontier-lab push does worse; doing nothing loses to par.
+- All-bot games now have no crises.
+
+[SRC] Tests: npm test, 74 passed (new: v3-research 6, v3-pacts 5). tools/v3-browser-check.mjs passed in Chrome at 390x844:
+- a solo game answering breakthroughs, accepting offers and proposing to Japan
+- a pass-and-play race where India's proposal reached the UAE player, who accepted (pact 2030 to 2032)
+- reload and resume
+
+[GAP] Step 4 (speed, recalibration, 3-player playtest) is not built. Turns are longer now; expect over 12 minutes. No human has played Steps 2 and 3. Crises are rarer for bots, so the paper shows fewer crises for other countries.
+
+Rollback: revert this commit. v3.2 Step 1 is the previous v3 commit on main (3e543f0, docs 4ad64a9).
+
+---
+
 # CHOKEPOINT v3.2 Step 1: world events and crisis meters (separate route)
 
 Build ID: CP-V3.2-S1-20261130

@@ -109,3 +109,23 @@ svg .maplabel { fill: var(--text); font-size: 24px; font-weight: 700; paint-orde
 .m1 { background: #8ccfb5; } .m2 { background: #f2cf7a; } .m3 { background: #f2a65a; } .m4 { background: #ef6f61; color: #fff; animation: pulse 1.2s ease-in-out infinite; }
 @keyframes pulse { 50% { filter: brightness(1.2); } }
 .m-cool { background: #3a4d56; color: var(--text); }
+/* v3.2 Steps 2-3: breakthroughs, research race, pacts */
+.bt-event { border-left-color: #c99ad6; background: #1c1a2e; border-color: #4a3f66; }
+.bt-event span { color: #c99ad6; }
+.option small { display: block; margin-top: 4px; color: var(--muted); }
+.offer { border: 1px solid var(--edge); border-radius: 10px; padding: 8px 10px; margin: 8px 0; }
+.offer p { margin: 4px 0; }
+.card h4 { margin: 14px 0 4px; font-size: .95rem; color: var(--accent); }
+.tracks { display: flex; flex-wrap: wrap; gap: 4px; align-items: center; margin: 8px 0 4px; }
+.tracks button.small { padding: 5px 8px; font-size: .82rem; }
+button.small.on { background: var(--cyan); color: #06222b; font-weight: 700; border-color: var(--cyan); }
+.resp { display: flex; flex-wrap: wrap; gap: 4px; margin: 4px 0 8px; }
+.resp span { font-size: .78rem; padding: 3px 7px; border-radius: 8px; border: 1px solid var(--edge); }
+.resp span.me { outline: 1px solid var(--accent); }
+.resp .k-own { background: #2a2416; color: var(--accent); }
+.resp .k-license { background: #13262d; }
+.resp .k-copy { background: #2d1a18; }
+.resp .k-codev { background: #1c1a2e; }
+.resp .k-skip { opacity: .6; }
+.map .arc { fill: none; stroke-width: 2.2; stroke-dasharray: 5 3; opacity: .9; }
+select { max-width: 100%; }

@@ -60,11 +60,11 @@ export const PROFILE = {
     says: 'Says: "We will build sovereign frontier models."', does: 'Bot does: funds adoption and quick fixes, licenses breakthroughs for cash.' },
   UAE: { flag: '\u{1F1E6}\u{1F1EA}', portrait: 'uae-a', map: ['uae'],
     hand: 'Cash, cheap power and fast approvals, but little water, few researchers and borrowed chips.',
-    goal: 'Earn 3.5 a year from hosting other countries’ AI and reach innovation 8: more than a landlord.',
+    goal: 'Earn 3.5 a year from hosting other countries’ AI and reach innovation 9: more than a landlord.',
     says: 'Says: "We will be a sovereign AI lab."', does: 'Bot does: buys infrastructure and hosts others, rents talent.' },
   EU: { flag: '\u{1F1EA}\u{1F1FA}', portrait: 'france-a', map: ['germany', 'france'],
     hand: 'Talent, rules and rich customers, but costly power, slow grid hook-ups and thin venture money.',
-    goal: 'Reach 75% AI adoption while owning 90% of your AI stack.',
+    goal: 'Reach 80% AI adoption while owning 90% of your AI stack.',
     says: 'Says: "We will lead with trustworthy AI."', does: 'Bot does: regulates first, funds research, rents American clouds.' },
   Indonesia: { flag: '\u{1F1EE}\u{1F1E9}', portrait: 'indonesia-a', map: ['indonesia'],
     hand: 'Land, nickel and a young population, but thin power on Java and few senior engineers.',
@@ -72,7 +72,7 @@ export const PROFILE = {
     says: 'Says: "We will be Southeast Asia’s AI hub."', does: 'Bot does: sells land and power to neighbours’ data centres, chases adoption.' },
   Australia: { flag: '\u{1F1E6}\u{1F1FA}', portrait: 'australia-a', map: ['australia'],
     hand: 'Sun, land, minerals and allied chips, but a small talent base and few factories.',
-    goal: 'Reach innovation 7 and earn 2.5 a year from hosting: process what you dig.',
+    goal: 'Reach innovation 10 and earn 2.5 a year from hosting: process what you dig.',
     says: 'Says: "We will be a clean-energy AI superpower."', does: 'Bot does: hosts others’ data centres, ships raw minerals.' },
   US: { flag: '\u{1F1FA}\u{1F1F8}', portrait: 'usa-a', map: ['usa'],
     hand: 'The frontier labs, the chips and the money, but a slow grid and a heavy interest bill.',
@@ -289,5 +289,6 @@ export const SHOCKS = {
   },
 };
 
+// Quota: change to this year's chip licence quota. Shield: share of cyber risk removed. WaterCut: share of water build cost removed.
 export const VARS = ['Cash', 'Chip', 'Conf', 'Rate', 'Talent', 'Boost', 'Host', 'Water', 'Grid', 'DC', 'Adopt', 'Lab', 'Innov',
-  'Power', 'H', 'Supply'];
+  'Power', 'H', 'Supply', 'Quota', 'Shield', 'WaterCut'];

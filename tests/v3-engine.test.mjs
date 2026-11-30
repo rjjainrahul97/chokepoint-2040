@@ -67,8 +67,8 @@ test('v3.1 goal text on screen matches the goal the engine checks', async () => 
   const { goalMet } = await import('../v3/engine.js');
   const base = { Adopt: 0, Talent: 0, Lab: 0, F: 99, interest: 9, HostRent: 0, Innov: 0, Own: 0, compute: 0, Chip: 0, H: 0 };
   const cases = {
-    India: { Adopt: 0.45, Talent: 5 }, UAE: { HostRent: 3.5, Innov: 8 }, EU: { Adopt: 0.75, Own: 0.9 },
-    Indonesia: { Adopt: 0.45, compute: 6 }, Australia: { Innov: 7, HostRent: 2.5 },
+    India: { Adopt: 0.45, Talent: 5 }, UAE: { HostRent: 3.5, Innov: 9 }, EU: { Adopt: 0.8, Own: 0.9 },
+    Indonesia: { Adopt: 0.45, compute: 6 }, Australia: { Innov: 10, HostRent: 2.5 },
   };
   for (const [n, hit] of Object.entries(cases)) {
     assert.equal(goalMet(n, { ...base, ...hit }), true, `${n} at threshold`);

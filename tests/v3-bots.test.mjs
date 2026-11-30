@@ -4,8 +4,9 @@ import { newGame, resolveTurn, scoreOf, previewBudget, worldPressure } from '../
 import { botDecision } from '../v3/bots.js';
 import { COUNTRIES, PLAYABLE, BUCKETS } from '../v3/data.js';
 
+// The policy country sits in a human seat, so bots never sign pacts on its behalf.
 function play(scenario, who, policy) {
-  let s = newGame({ scenario });
+  let s = newGame({ scenario, seats: who ? { [who]: 'human' } : {} });
   const log = [];
   while (s.turn <= 9) {
     const dec = {};
@@ -15,11 +16,13 @@ function play(scenario, who, policy) {
   }
   return { s, log };
 }
-// A share-based policy: split this year's budget by fixed shares.
+// A share-based policy: split this year's budget by fixed shares. Research direction, breakthrough answers and
+// pacts follow the country's bot, so the thesis tests compare budget choices only.
 const shares = (sh, target = 'None', event = 'A') => (s, n) => {
-  const ev = event === 'bot' ? botDecision(s, n).event : event;
-  const q = previewBudget(s, n, { event: ev, borrow: 0, target });
-  return { event: ev, borrow: 0, target, spend: sh.map((x) => x * Math.max(0, q.budget) * 0.98) };
+  const bot = botDecision(s, n);
+  const base = { event: event === 'bot' ? bot.event : event, borrow: 0, target, track: bot.track, bt: bot.bt, pact: bot.pact };
+  const q = previewBudget(s, n, base);
+  return { ...base, spend: sh.map((x) => x * Math.max(0, q.budget) * 0.98) };
 };
 
 test('v3.1 bots are deterministic, valid and never overspend', () => {

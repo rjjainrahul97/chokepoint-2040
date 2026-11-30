@@ -1,6 +1,6 @@
 # CHOKEPOINT v3: breakthrough timeline (research for v3.2)
 
-Status: research note, 29 Nov 2026. Not yet in the game. Game years run 2027 (year 1) to 2035 (year 9).
+Status: research note, 29 Nov 2026. In the game since v3.2 Step 2 (30 Nov 2026): see `v3/research.js` and the rules in [V3_TURN_RESOLVER.md](V3_TURN_RESOLVER.md). Game years run 2027 (year 1) to 2035 (year 9).
 
 **How to read this.** Each domain has five things:
 - a real-world anchor

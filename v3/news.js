@@ -2,7 +2,9 @@
 // Deterministic: the same game always prints the same paper. Satire hits every country.
 // Style guide (from Rahul's ratings, 29 Nov 2026): one line, specific, a twist at the end.
 // What landed: hypocrisy reversals, literal-minded geography, bureaucratic euphemism. What did not: plain cheering.
-import { COUNTRIES, DECK, START_YEAR } from './data.js?v=3';
+import { COUNTRIES, DECK, START_YEAR } from './data.js?v=4';
+import { BT } from './research.js?v=4';
+import { PACTS } from './pacts.js?v=4';
 
 export const OUTLETS = {
   bugle: { name: 'Bharat Bugle', city: 'Delhi', home: 'India' },
@@ -91,13 +93,65 @@ const WORLD_NEWS = {
   3: ['harmony', 'Small reactors, big friendships: China ships nuclear power with free maintenance for ever'],
   4: ['ledger', 'Quantum computers threaten all encryption; banks respond by changing passwords to quantum123'],
   5: ['harmony', 'First Western small reactor opens, only years late and billions over: a triumph of the market'],
-  6: ['gulf', 'Desalination goes cheap; Gulf reminds world it has been drinking the sea for decades'],
+  6: ['albion', 'Water shortages hit three continents; data centres say they are also very thirsty'],
   7: ['albion', 'Computers made of human brain cells raise ethical questions, mostly from the brain cells'],
   8: ['ledger', 'Energy prices soar; free market works perfectly, for sellers'],
   '8calm': ['courier', 'Energy markets hold steady; traders report crippling boredom'],
   9: ['albion', 'Seven governments face voters; all seven claim to have won the AI race'],
 };
-const WORLD_EXTRA = { 4: ['bugle', 'First AI-designed drug approved; India launches the generic before the press release ends'] };
+const WORLD_EXTRA = {};
+
+// Breakthroughs: a landing headline, then lines on the owner and on how others got it.
+// {O} owner, {C} the country responding, {B} breakthrough name, {Y} a year that will never come.
+const BT_LAND = {
+  shield: ['ledger', 'AI now defends against the AI attacks it also sells; analysts call it a complete market'],
+  drug: ['albion', 'First AI-designed drug approved; the AI asks to be named on the patent'],
+  agents: ['ledger', 'AI research agents now write the papers, review the papers and cite the papers'],
+  desal: ['gulf', 'Desalination goes cheap; Gulf reminds world it has been drinking the sea for decades'],
+  smr: ['harmony', 'Reactors now roll off assembly lines; protests still made by hand'],
+  neuro: ['albion', 'Brain-cell computers go on sale; ethicists ask the cells, the cells ask for a pay rise'],
+  fusion: ['ledger', 'Fusion arrives inside the decade for the first time in seventy years; physicists check the calendar'],
+};
+const BT_OWN = {
+  India: ['bugle', 'India wins the patent on {B}; ministry names it after a scheme that already had a name'],
+  UAE: ['gulf', 'UAE wins the patent on {B}; visionary leadership foresaw it, then bought it'],
+  EU: ['brussels', 'Europe wins the patent on {B}; drafting of the rules to stop Europe using it begins at once'],
+  Indonesia: ['pagi', 'Indonesia wins the patent on {B}; Jakarta celebrates on slightly higher ground'],
+  Australia: ['courier', 'Australia wins the patent on {B}; plans to ship it raw to China and buy it back'],
+  US: ['ledger', 'America wins the patent on {B}; royalties earmarked for the next export ban'],
+  China: ['harmony', 'China wins the patent on {B}; win-win licence terms, China wins twice'],
+};
+// Lookup order: country.breakthrough, country, any.
+const BT_RESP = {
+  copy: { 'India.drug': ['bugle', 'India launches the generic before the press release ends'],
+    'India.drug.2': ['ledger', 'India copies the AI-designed drug; patients outraged by affordable prices'],
+    China: ['harmony', 'China independently invents {B}, one day after {O} published the paper'],
+    any: ['ledger', '{C} copies {O}’s {B}; {O} calls it theft, {C} calls it a tribute'] },
+  license: { any: ['albion', '{C} licenses {O}’s {B}; sovereignty now available on subscription'] },
+  codev: { EU: ['brussels', 'Europe co-develops {B}; the committee co-develops a committee'],
+    any: ['brussels', '{C} co-develops {B}; both sides claim they did the hard part'] },
+  skip: { any: ['courier', '{C} skips {B}, promises its own version by {Y}'] },
+};
+// Pacts: one line for the signing; a hypocrisy line when a country that signed the same pact scolds the newcomer.
+const PACT_NEWS = {
+  chips: ['harmony', '{M} joins the US chip club; membership includes a lecture on free trade'],
+  factory: ['ledger', '{M} sends its inventions to Chinese factories; Washington remembers {M} exists, cuts its chips'],
+  energy: ['gulf', '{H} sells {M} energy security, invoiced monthly'],
+  talent: ['albion', '{M} and {H} swap researchers; both sides say they got the better half'],
+  water: ['gulf', '{M} buys water technology; the water ministry finally has some'],
+  allyfab: ['courier', 'Japan agrees to build {M}’s inventions, politely and on schedule, the schedule being next year'],
+};
+const PACT_HYPOCRISY = {
+  chips: '{O} warns {M} the US chip pact threatens its independence; {S} signed it in {Y}',
+  factory: '{O} warns {M} against Chinese factories; {S} has used them since {Y}',
+  energy: '{O} lectures {M} on energy dependence; {S} signed the same supply deal in {Y}',
+  talent: '{O} accuses {M} of poaching researchers; {S} signed the same swap in {Y}',
+  water: '{O} mocks {M} for buying water technology; {S} bought the same kit in {Y}',
+  allyfab: '{O} says {M} has outsourced its future to Japan; {S} did it first, in {Y}',
+};
+const PACT_BROKEN = ['albion', '{B} tears up its {P} with {X}; lawyers report a record year'];
+const HOME_OUTLET = { India: 'bugle', UAE: 'gulf', EU: 'brussels', Indonesia: 'pagi', Australia: 'courier', US: 'ledger', China: 'harmony' };
+const ONAME = { India: 'India', UAE: 'The UAE', EU: 'The EU', Indonesia: 'Indonesia', Australia: 'Australia', US: 'Washington', China: 'Beijing' };
 
 // Crises from the meters: country-specific lines first, then a line for anyone.
 const CRISIS_NEWS = {
@@ -149,9 +203,10 @@ const FLIGHT = ['Investors flee {C}: compute too low, excuses too high',
 export const fmtEffects = (list) => list.map(([k, v]) => {
   const name = { Cash: 'cash', Chip: 'chips', Conf: 'confidence', Rate: 'interest rate', Talent: 'talent', Boost: 'innovation boost',
     Host: 'foreign dependence', Water: 'water', Grid: 'grid', DC: 'data centres', Adopt: 'adoption', Lab: 'lab', Innov: 'innovation',
-    Power: 'power', H: 'energy security', Supply: 'world energy supply' }[k] || k;
+    Power: 'power', H: 'energy security', Supply: 'world energy supply', Quota: 'chip quota', Shield: 'cyber risk cut',
+    WaterCut: 'water build cost cut' }[k] || k;
   if (v === 'US4') return 'chips +1 to +3';
-  const val = k === 'Adopt' || k === 'Conf' || k === 'Rate' ? `${v > 0 ? '+' : '−'}${Math.round(Math.abs(v) * 1000) / 10}%` : `${v > 0 ? '+' : '−'}${Math.round(Math.abs(v) * 100) / 100}`;
+  const val = ['Adopt', 'Conf', 'Rate', 'Shield', 'WaterCut'].includes(k) ? `${v > 0 ? '+' : '−'}${Math.round(Math.abs(v) * 1000) / 10}%` : `${v > 0 ? '+' : '−'}${Math.round(Math.abs(v) * 100) / 100}`;
   return `${name} ${val}`;
 }).join(', ');
 
@@ -190,11 +245,44 @@ export function frontPage(state, viewer, used = []) {
   if (me.h.crisis && CRISIS[viewer]) take(`crisis.${viewer}.${t}`, CRISIS[viewer][0], CRISIS[viewer][1], viewer, `${viewer} is in a fiscal crisis: base budget halved.`);
   if (me.h.hit && SHOCK[me.h.shock]) for (const [o, h] of SHOCK[me.h.shock].hit) take(`shock.${me.h.shock}.${o}`, o, h, viewer, shockDek(me));
   for (const [o, h] of EVENT[`${viewer}.${t}.${me.ev}`] || []) take(`ev.${viewer}.${t}.${me.ev}.${o}`, o, h, viewer, evDek(me));
+  // Breakthroughs: the viewer's own angle (owner, licence, copy...), then the landing itself.
+  const fill = (str, o) => str.replace(/\{(\w)\}/g, (m, k) => (o[k] ?? m));
+  const landed = Object.entries(state.bt || {}).filter(([, r]) => r.year === t);
+  const ownLine = (id, n) => take(`bt.own.${id}`, BT_OWN[n][0], fill(BT_OWN[n][1], { B: BT[id].short }), n, `${BT[id].name}: ${n} funded ${BT[id].track} research most, so it owns the IP and earns royalties.`);
+  for (const [id, rec] of landed) {
+    const b = BT[id], kind = rec.resp[viewer], owner = rec.owner || 'a global consortium';
+    const dek = `${b.name}: owned by ${owner}. ${viewer} ${{ own: 'owns it', license: 'licensed it', copy: 'copied it', codev: 'co-develops it', skip: 'skipped it' }[kind]}.`;
+    if (kind === 'own') ownLine(id, viewer);
+    else if (kind) {
+      const keys = [`${viewer}.${id}`, `${viewer}.${id}.2`, viewer, 'any'].filter((k) => BT_RESP[kind][k]);
+      for (const k of keys) if (take(`bt.${kind}.${id}.${viewer}.${k}`, BT_RESP[kind][k][0], fill(BT_RESP[kind][k][1], { C: viewer, O: owner, B: b.short, Y: START_YEAR + t + 20 }), viewer, dek)) break;
+    }
+  }
+  // Pacts the viewer signed or broke this year.
+  const deals = (state.deals || []).filter((x) => x.t === t && (x.kind === 'signed' || x.kind === 'broken'));
+  let hyp = false;
+  const pactLine = (x) => {
+    const P = PACTS[x.type].short;
+    if (x.kind === 'broken') { const other = x.by === x.host ? x.member : x.host; return take(`pact.broken.${x.type}.${x.by}.${t}`, PACT_BROKEN[0], fill(PACT_BROKEN[1], { B: x.by, P, X: other }), x.by, `${x.by} broke the ${PACTS[x.type].name} pact. It ends after ${START_YEAR + t - 1}.`); }
+    const dek = `${x.member} signed the ${PACTS[x.type].name} pact with ${x.host}, running ${START_YEAR + t} to ${START_YEAR + t + 2}.`;
+    const elder = !hyp && (state.deals || []).find((y) => y.kind === 'signed' && y.type === x.type && y.t < t && y.member !== x.member && y.member !== x.host && HOME_OUTLET[y.member]);
+    if (elder && take(`pact.hyp.${x.type}.${x.member}.${elder.member}`, HOME_OUTLET[elder.member], fill(PACT_HYPOCRISY[x.type], { O: ONAME[elder.member], S: ONAME[elder.member].replace(/^The /, 'the '), M: x.member, Y: START_YEAR + elder.t - 1 }), x.member, dek))
+      { hyp = true; return true; }
+    return take(`pact.${x.type}.${x.member}`, PACT_NEWS[x.type][0], fill(PACT_NEWS[x.type][1], { M: x.member, H: x.host }), x.member, dek);
+  };
+  for (const x of deals.filter((y) => y.member === viewer || y.host === viewer || y.by === viewer)) pactLine(x);
   if (!out.some((x) => x.outlet === home)) {
     const pick = fresh(`home.${viewer}.${me.dP >= 0 ? 'up' : 'down'}`, (me.dP >= 0 ? HOME_UP : HOME_DOWN)[viewer] || []);
     if (pick) take(pick[0], home, pick[1], viewer, `Prosperity ${me.dP >= 0 ? '+' : '−'}${Math.abs(me.dP).toFixed(2)} this year.`);
   }
   if (me.h.flight < 1) { const pick = fresh(`flight.${viewer}`, FLIGHT); if (pick) take(pick[0], 'ledger', pick[1].replace('{C}', viewer), viewer, 'Private money cut by 30% because compute fell below 2.5.'); }
+
+  // 1d. The landing headlines, other owners, and other countries' pacts (hypocrisy first).
+  for (const [id, rec] of landed) {
+    take(`bt.land.${id}`, BT_LAND[id][0], BT_LAND[id][1], null, `Breakthrough: ${BT[id].name}. ${BT[id].text}`);
+    if (rec.owner && rec.owner !== viewer) ownLine(id, rec.owner);
+  }
+  for (const x of deals.filter((y) => !(y.member === viewer || y.host === viewer || y.by === viewer)).slice(0, 2)) pactLine(x);
 
   // 2. World: other countries' crises, shocks and choices, US and China first, then everyone else
   const others = F.filter((f) => f.c !== viewer).sort((a, b) => ['US', 'China'].indexOf(b.c) - ['US', 'China'].indexOf(a.c));

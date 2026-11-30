@@ -66,7 +66,15 @@ A 9-year game, for any playable country, shows all of these, each changing numbe
   - Tests: each crisis is reachable by neglect and avoidable by a known policy.
   - Tests: the bots respond to the meters.
 
-### Step 2. Research tracks and breakthroughs
+### Step 2. Research tracks and breakthroughs: DONE 30 Nov 2026
+- **Built:** `v3/research.js` holds six tracks, seven breakthroughs (six inside the game, fusion as a long shot), the four responses and the scaling routes. Full rules: [V3_TURN_RESOLVER.md](V3_TURN_RESOLVER.md).
+  - All-bot games: every breakthrough lands on its base year; owners are spread (UAE cyber defence and desalination, EU drug, US agents and brain-cell compute, China reactors).
+  - A player can change that: an EU player aiming at Security brings cyber defence into 2028 and owns it; an Australian player aiming at Compute brings brain-cell compute into 2033 and owns it; if nobody funds water, desalination slips to 2033.
+  - Copying from the US costs chip quota, so bots only copy US tech when chip-rich (China copies anyway, by persona).
+  - Desalination and the "first AI drug" moved out of the world events into breakthroughs, so they now depend on who funds them.
+- **Tests:** tests/v3-research.test.mjs (windows, pull-forward, slip, response costs, royalties, retaliation, shield and water effects, bots play the system).
+
+The original brief, kept for reference:
 - **Tracks:** R&D money gets a direction: AI, Security (cyber and quantum), Energy (reactors and fusion), Water, Bio (drugs and proteins) or Compute (chips and biological computing).
 - **Timing:** each breakthrough has a base year from docs/V3_BREAKTHROUGHS.md. Cumulative world investment in its track pulls it forward by up to 1 year. The top funder owns the IP.
 - **Curves:** S-curve for AI, spikes for cyber, hockey stick for quantum and water, slow-then-steady for reactors, beyond the game for fusion.
@@ -83,7 +91,14 @@ A 9-year game, for any playable country, shows all of these, each changing numbe
   - Tests: each response has its stated cost.
   - Tests: the thesis tests still hold.
 
-### Step 3. Pacts
+### Step 3. Pacts: DONE 30 Nov 2026
+- **Built:** `v3/pacts.js` holds six pact types (US chips, China factories, energy supply, talent, water technology, allied factories in Japan), offers, proposals, breaks with renegotiation, and the bots' rules. Pacts start the year after signing so every budget preview stays exact.
+  - Each playable country gets 3 to 8 offers a game. Bots only offer what they would sign; humans reach each other through proposals that arrive on the other player's next turn.
+  - On screen: pact offers and your pacts on the turn screen, a pact map and deal list on the result screen, offers waiting next year in "Looking ahead", and hypocrisy headlines.
+- **Calibration after Steps 2 and 3:** every bot got stronger, so three goals were raised (UAE innovation 9, EU adoption 80%, Australia innovation 10). All bots still narrowly miss their goals, every real-hand plan meets its goal and beats par by more than 20, and doing nothing still loses to par. All-bot games now have no crises (the bots use the new tools), so crises come from the player's own neglect.
+- **Tests:** tests/v3-pacts.test.mjs (offers per country, accept and break effects, renegotiation, bot answers, chip and factory exclusion, human-to-human inbox, bots never sign for a human). The Chrome check proposes to Japan and passes a proposal between two human players.
+
+The original brief, kept for reference:
 - **Offers:** they arrive from bots and from non-player partners (Japan as a partner, not a player). Types:
   - US chip alignment: quota up, China trade penalty
   - China factory scale-up: fast scaling, US quota cut
@@ -124,4 +139,4 @@ A 9-year game, for any playable country, shows all of these, each changing numbe
 - Jev parked; rule-based bots for now
 
 ## Pick-up prompt for a new session
-"Continue CHOKEPOINT v3.2 in rjjainrahul97/chokepoint-2040. Read CLAUDE.md, docs/V3_2_PLAN.md, docs/V3_BREAKTHROUGHS.md and the latest BUILD_STATE card. Do Step 1 (world events calendar plus crisis meters) with tests, a Chrome check at 390x844, and a push to main. Then update AI Work Tracker GAME-002 and the Claude project build record."
+"Continue CHOKEPOINT v3.2 in rjjainrahul97/chokepoint-2040. Read CLAUDE.md, docs/V3_2_PLAN.md, docs/V3_TURN_RESOLVER.md and the latest BUILD_STATE card. Do Step 4 (speed, recalibration, playtest prep) with tests, a Chrome check at 390x844, and a push to main. Then update AI Work Tracker GAME-002 and the Claude project build record."

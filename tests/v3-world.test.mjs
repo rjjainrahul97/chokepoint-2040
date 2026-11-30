@@ -1,12 +1,13 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { newGame, resolveTurn, previewBudget, crisisMeters } from '../v3/engine.js?v=3';
-import { botDecision } from '../v3/bots.js?v=3';
-import { COUNTRIES } from '../v3/data.js?v=3';
-import { WORLD, CRISIS_FROM, waterCostMult } from '../v3/world.js?v=3';
+import { newGame, resolveTurn, previewBudget, crisisMeters } from '../v3/engine.js?v=4';
+import { botDecision } from '../v3/bots.js?v=4';
+import { COUNTRIES } from '../v3/data.js?v=4';
+import { WORLD, CRISIS_FROM } from '../v3/world.js?v=4';
 
+// The policy country sits in a human seat, so bots never sign pacts on its behalf.
 function play(scenario, who, policy) {
-  let s = newGame({ scenario });
+  let s = newGame({ scenario, seats: who ? { [who]: 'human' } : {} });
   const log = [];
   while (s.turn <= 9) {
     const dec = {};
@@ -33,8 +34,6 @@ test('v3.2 every year has a world event, and every event changes numbers for som
       if (t !== 8 || sc === 'race') assert.ok(COUNTRIES.some((n) => (s.hist[n][t].worldFx || []).length), `${sc} year ${t} changes something`);
     }
   }
-  assert.equal(waterCostMult(5), 1);
-  assert.equal(waterCostMult(6), 0.6);
 });
 
 // For each playable country: one neglect policy that triggers its crisis, one defence that avoids it.

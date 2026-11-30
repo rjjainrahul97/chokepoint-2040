@@ -4,7 +4,7 @@ Play link: https://rjjainrahul97.github.io/chokepoint-2040/v3/
 
 The existing game at the root URL is unchanged. v3 is a separate playtest build of the country-reality rules in [V3_TURN_RESOLVER.md](V3_TURN_RESOLVER.md).
 
-## What testers get (v3.1)
+## What testers get (v3.2)
 - Five playable countries: India, UAE, EU, Indonesia and Australia. Each has a different starting hand and a stretch goal that its own bot narrowly misses.
 - The US and China are always bots: too strong to hand to a player.
 - Each seat is a player or a bot. Bots fill every seat nobody plays.
@@ -15,18 +15,20 @@ The existing game at the root URL is unchanged. v3 is a separate playtest build 
   - 2027: AI agents
   - 2028: ransomware wave
   - 2029: China sells small reactors abroad
-  - 2030: quantum code-breaking scare and the first AI-designed drug
+  - 2030: quantum code-breaking scare
   - 2031: the first Western small reactor
-  - 2032: water shortages, then cheap desalination
+  - 2032: water shortages
   - 2033: brain-cell computers
   - 2034: energy price spike
   - 2035: elections everywhere
 
   Each event hits countries by exposure, and next year's event is shown in advance.
 - (v3.2) Crisis meters for debt, energy, water and cyber, shown as a heatmap. A meter at 100% at the start of a year means that crisis hits. Each country has a weak spot: India energy, the EU gas, Indonesia water, Australia and the UAE cyber.
+- (v3.2) Research breakthroughs. Aim your R&D at one of six tracks (AI, Security, Energy, Water, Bio, Compute). Six breakthroughs land from 2029 to 2034 (cyber defence, an AI-designed drug, AI research agents, cheap desalination, factory-built reactors, brain-cell computers), fusion only with an all-in push. Funding pulls them a year earlier. The top funder owns each one and earns royalties; everyone else licenses, copies, co-develops or skips, and the year cannot end until you choose.
+- (v3.2) Pacts. The US, China, energy sellers and buyers, the EU and Japan offer 3-year deals with strings. You can propose one a year, and the screen tells you before you commit whether a bot will say yes. Breaking one costs confidence and cash. In pass-and-play, a proposal to another player shows up on their next turn.
 - Pass-and-play: two or three players can share one phone. The game asks you to hand it over between players.
 - 9 years. Each year has one event (pick A or B) and one budget split across 6 lines. Borrowing and steering private money are optional.
-- After each year, a result card shows where prosperity came from, any shock, warnings, next year's forecast and a league table.
+- After each year, a result card shows where prosperity came from, any shock, warnings, who got each breakthrough and how, pacts signed and broken on a map, next year's forecast (including breakthroughs and offers due) and a league table.
 - The final screen ranks everyone by score against par. Par is the score a bot gets playing that country in the same world.
 - Two worlds: Calm, and Energy race (China and the rest of the world chase energy 50% harder).
 - Progress saves on the device. A reloaded game offers Resume.
@@ -37,6 +39,12 @@ The existing game at the root URL is unchanged. v3 is a separate playtest build 
 3. Do not explain the rules beyond the 30-second "How it works" panel. Note every question players ask.
 4. Players copy their result line from the final screen and send it to you. It includes their time.
 5. Before you open the "Facilitator: three biggest swings" panel, ask each player why their prosperity moved in their best and worst years. Then reveal the panel and compare.
+
+## What to watch in v3.2
+- Do players notice the breakthrough choice and understand license, copy, co-develop and skip?
+- Does anyone aim R&D at a track on purpose to own a breakthrough?
+- Do players read pact offers, and does anyone propose or break one?
+- Time per year: the turn screen is longer, so note where players slow down (Step 4 is the speed fix).
 
 ## Pass criteria (from GAME-002)
 - Each player finishes 9 years in under 12 minutes. The result line records the time.
@@ -69,6 +77,7 @@ Code: `v3/bots.js`. Calibration: `node tools/v3-bot-sweep.mjs`.
 
 ## Known limits
 - No online multiplayer. Each phone plays its own world; pass-and-play shares one.
-- Balance is a first pass. In Calm, every playable country has a real-hand plan that beats its par by more than 20, and a frontier-lab push does worse than that plan (tests/v3-bots.test.mjs). Pars in Calm: India 148, UAE 402, EU 195, Indonesia 221, Australia 140. Scores compare growth, so compare each player with their own par, not with each other.
-- Breakthroughs (AI, cyber, quantum, nuclear, water, drugs) and pacts are not in yet. Research and timings are in V3_BREAKTHROUGHS.md.
+- Balance is a first pass. In Calm, every playable country has a real-hand plan that beats its par by more than 20, and a frontier-lab push does worse than that plan (tests/v3-bots.test.mjs). Pars in Calm after Steps 2 and 3: India 206, UAE 425, EU 222, Indonesia 207, Australia 155. Scores compare growth, so compare each player with their own par, not with each other.
+- Bots now use breakthroughs and pacts well enough that all-bot games have no crises; crises come from a player's own neglect.
+- Turns take longer than the 12-minute target until the Step 4 speed work.
 - The numbers are designed and partly sourced, not a forecast.

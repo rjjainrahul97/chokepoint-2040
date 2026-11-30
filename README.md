@@ -16,19 +16,21 @@ You win by fixing your binding constraint, getting AI used across your economy, 
 ## The current game (v3.2 playtest)
 - **Countries:** play India, the UAE, the EU, Indonesia or Australia. The US and China are always bots, too strong to hand to a player. Empty seats are bots, and 2 or 3 players can pass one phone.
 - **Real hands:** each country has a sourced starting hand and its own stretch goal. You are scored against **par**, the score a rule-based bot gets with the same hand.
-- **Turns:** 9 years (2027 to 2035), about 10 minutes. Each year is one event card (A or B) and one budget split across six lines.
+- **Turns:** 9 years (2027 to 2035), about 12 to 15 minutes for now. Each year is one event card (A or B), any breakthrough and pact decisions, and one budget split across six lines with your R&D aimed at one of six research tracks.
 - **Weakest link:** compute is capped by the weakest of power, grid, water, data centres and chips. Chips are bought under a yearly export-licence quota.
 - **Partial control:** you place only part of your country's money; private investors place the rest and you can only steer them.
 - **The world acts on you:**
   - one shared energy market
-  - a world event every year, timed from research (AI agents, ransomware, quantum scare, small reactors, water shortages and cheap desalination)
+  - a world event every year, timed from research (AI agents, ransomware, quantum scare, small reactors, water shortages, brain-cell computers)
   - shocks forecast a year ahead
   - crisis meters for debt, energy, water and cyber that turn into crises when full
+- **Breakthroughs:** six land on a researched timeline from 2029 (cyber defence, an AI-designed drug, AI research agents, cheap desalination, factory-built reactors, brain-cell computers), with fusion as a long shot. Funding pulls them forward; the top funder owns the IP and earns royalties. Everyone else licenses, copies (generics style, which angers the owner), co-develops or skips. Selling at scale needs factories: your own, China's or Japan's.
+- **Pacts:** the US (chips), China (factories), energy sellers and buyers, the EU (talent) and Japan (water tech, allied factories) offer 3-year deals with strings. You can propose one a year; breaking one costs you and brings worse terms.
 - **Stated and real behaviour:** bots say one thing and do another, like real governments.
-- **Consequences on screen:** each year shows where prosperity came from and a world map. A front page from eight made-up outlets mocks every government's hypocrisy equally.
+- **Consequences on screen:** each year shows where prosperity came from, who got each breakthrough and how, and a world map with pact lines. A front page from eight made-up outlets mocks every government's hypocrisy equally, including countries scolding pacts they signed themselves.
 
-**Status:** playtest. Rahul's first run took 13:31 against a 12-minute target.
-- **Coming next:** research breakthroughs with IP, licensing and copying; pacts (chips, factories, energy, talent, water); then speed work and a 3-player playtest. Details in [docs/V3_2_PLAN.md](docs/V3_2_PLAN.md).
+**Status:** playtest, v3.2 Steps 1 to 3 live (30 Nov 2026). Rahul's first v3.1 run took 13:31 against a 12-minute target, and the new decisions make turns longer.
+- **Coming next:** Step 4: speed work (back to 10 to 12 minutes), recalibration and a 3-player playtest. Details in [docs/V3_2_PLAN.md](docs/V3_2_PLAN.md).
 
 **How it is built:**
 - deterministic browser JavaScript and SVG

@@ -1,13 +1,18 @@
 // CHOKEPOINT v3 playtest UI. One event and one budget a year, 9 years, bots fill empty seats.
-import { COUNTRIES, PLAYABLE, BOT_ONLY, BUCKETS, TURNS, START_YEAR, C, G, DECK, SCENARIOS, PROFILE, BUCKET_HELP } from './data.js?v=3';
-import { frontPage, fmtEffects } from './news.js?v=3';
-import { WORLD, CRISES, CRISIS_FROM } from './world.js?v=3';
+import { COUNTRIES, PLAYABLE, BOT_ONLY, BUCKETS, TURNS, START_YEAR, C, G, DECK, SCENARIOS, PROFILE, BUCKET_HELP } from './data.js?v=4';
+import { frontPage, fmtEffects } from './news.js?v=4';
+import { WORLD, CRISES, CRISIS_FROM } from './world.js?v=4';
 import { MAP } from '../src/map-data.js?v=1';
-import { newGame, resolveTurn, previewBudget, shockWarning, worldPressure, scoreOf, frontier, isOver, crisisMeters, VERSION } from './engine.js?v=3';
-import { botDecision, botLine } from './bots.js?v=3';
+import { newGame, resolveTurn, previewBudget, shockWarning, worldPressure, scoreOf, frontier, isOver, crisisMeters, VERSION,
+  offersOf, proposable, answerTo, RESPONSE_KINDS } from './engine.js?v=4';
+import { botDecision, botLine } from './bots.js?v=4';
+import { TRACKS, TRACK_HELP, BREAKTHROUGHS, BT, RESPONSES, landing, ownerOf, outlook, responseEffects, responseText, ROUTE } from './research.js?v=4';
+import { PACTS, BREAK, PARTNER, activePacts, counterpart } from './pacts.js?v=4';
 
 const SAVE = 'chokepoint_v3_save', RUNS = 'chokepoint_v3_runs';
-const COLOR = { India: '#e9ba7c', UAE: '#8ccfb5', EU: '#9db4ff', Indonesia: '#f29e8e', Australia: '#d7c56b', US: '#8cbcca', China: '#c99ad6' };
+const COLOR = { India: '#e9ba7c', UAE: '#8ccfb5', EU: '#9db4ff', Indonesia: '#f29e8e', Australia: '#d7c56b', US: '#8cbcca', China: '#c99ad6', Japan: '#f3f3f3' };
+const PACT_COLOR = { chips: '#8cbcca', factory: '#c99ad6', energy: '#e9ba7c', talent: '#9db4ff', water: '#7fd1e6', allyfab: '#f3f3f3' };
+const KIND_LABEL = { own: 'Owns', license: 'Licensed', copy: 'Copied', codev: 'Co-develops', skip: 'Skipped' };
 const portrait = (n) => `../assets/portraits/original/country-${PROFILE[n].portrait}.png`;
 const store = {
   get(k) { try { return JSON.parse(localStorage.getItem(k)); } catch { return null; } },
@@ -23,14 +28,14 @@ const f2 = (x) => x.toFixed(2);
 const pct = (x) => `${Math.round(x * 100)}%`;
 const sign = (x, d = 2) => { const r = Number(Math.abs(x).toFixed(d)); return `${x >= 0 || r === 0 ? '+' : '−'}${r.toFixed(d)}`; };
 const year = (t) => START_YEAR + t - 1;
-const name = (n) => `${PROFILE[n].flag} ${n}`;
+const name = (n) => (PROFILE[n] ? `${PROFILE[n].flag} ${n}` : n === PARTNER ? `\u{1F1EF}\u{1F1F5} ${n}` : n);
 const mmss = (ms) => { const s = Math.max(0, Math.round(ms / 1000)); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`; };
 const humans = () => COUNTRIES.filter((n) => A.game.seats[n] === 'human');
 const save = () => store.set(SAVE, A);
 const elapsed = () => (A.finishedAt || Date.now()) - A.startedAt;
 
 function computePar(scenario) {
-  let s = newGame({ scenario });
+  let s = newGame({ scenario, seats: {} }); // all bots: par is what the bot does in your seat
   while (!isOver(s)) { const d = {}; for (const n of COUNTRIES) d[n] = botDecision(s, n); s = resolveTurn(s, d); }
   return { score: Object.fromEntries(COUNTRIES.map((n) => [n, scoreOf(s, n).score])),
     path: Object.fromEntries(COUNTRIES.map((n) => [n, s.hist[n].map((h) => h.P)])) };
@@ -52,7 +57,8 @@ function beginYear() {
     let spend = [0, 0, 0, 0, 0, 0];
     const lastTotal = last ? last.spend.reduce((x, y) => x + y, 0) : 0;
     if (lastTotal > 0) spend = last.spend.map((x) => Math.floor((x / lastTotal) * Math.max(0, q.budget) * 20) / 20);
-    A.drafts[n] = { event: null, borrow: 0, target, spend, prefilled: lastTotal > 0 };
+    A.drafts[n] = { event: null, borrow: 0, target, spend, prefilled: lastTotal > 0, track: last?.track || A.game.track?.[n] || 'AI',
+      bt: {}, pact: { accept: [], break: [], propose: null } };
   }
   if (!A.queue.length) { A.view = 'watch'; } else { A.view = A.queue.length && humans().length > 1 ? 'pass' : 'turn'; }
   save(); render();
@@ -60,7 +66,8 @@ function beginYear() {
 
 function submit(n) {
   const d = A.drafts[n];
-  A.pending[n] = { event: d.event, borrow: d.borrow, target: d.target, spend: d.spend.map(Number) };
+  A.pending[n] = { event: d.event, borrow: d.borrow, target: d.target, spend: d.spend.map(Number), track: d.track,
+    bt: { ...d.bt }, pact: { accept: [...d.pact.accept], break: [...d.pact.break], propose: d.pact.propose } };
   A.queue.shift();
   if (A.queue.length) { A.view = 'pass'; save(); render(); return; }
   resolveYear();
@@ -161,7 +168,12 @@ function centreOf(n) {
 }
 
 // World map: every country in the game shaded by role, or by this year's change in prosperity.
-function worldMap({ mode = 'roster', seats = setup.seats } = {}) {
+function arcPath(a, b) {
+  const [x1, y1] = a, [x2, y2] = b, mx = (x1 + x2) / 2, my = (y1 + y2) / 2 - Math.max(20, Math.abs(x2 - x1) * 0.25);
+  return `M${x1.toFixed(1)},${y1.toFixed(1)} Q${mx.toFixed(1)},${my.toFixed(1)} ${x2.toFixed(1)},${y2.toFixed(1)}`;
+}
+const where = (n) => (n === PARTNER ? MAP.centres.japan : centreOf(n));
+function worldMap({ mode = 'roster', seats = setup.seats, arcs = [] } = {}) {
   const t = A && mode === 'change' ? A.game.turn - 1 : 0;
   const fill = (n) => {
     if (mode === 'change') {
@@ -181,8 +193,10 @@ function worldMap({ mode = 'roster', seats = setup.seats } = {}) {
   return `<svg class="map" viewBox="150 60 810 350" role="img" aria-label="World map of the seven countries">
     <path d="${MAP.land}" fill="#14262e" stroke="#21363f" stroke-width=".6"/>
     ${COUNTRIES.map((n) => PROFILE[n].map.map((id) => `<path d="${MAP.countries[id]}" fill="${fill(n)}" stroke="#09151c" stroke-width=".8"><title>${n}</title></path>`).join('')).join('')}
+    ${arcs.map((p) => `<path class="arc" d="${arcPath(where(p.host), where(p.member))}" stroke="${PACT_COLOR[p.type]}"><title>${PACTS[p.type].name}: ${p.host} and ${p.member}</title></path>`).join('')}
+    ${arcs.some((p) => p.host === PARTNER || p.member === PARTNER) ? (() => { const [x, y] = MAP.centres.japan; return `<g><circle cx="${x}" cy="${y}" r="5" fill="${COLOR.Japan}" stroke="#09151c" stroke-width="2"/><text x="${x + 14}" y="${y - 10}" text-anchor="middle" class="maplabel">Japan</text></g>`; })() : ''}
     ${COUNTRIES.map((n) => { const [x, y] = centreOf(n), [dx, dy] = NUDGE[n] || [0, -16]; return `<g><circle cx="${x}" cy="${y}" r="7" fill="${COLOR[n]}" stroke="#09151c" stroke-width="2"/><text x="${x + dx}" y="${y + dy}" text-anchor="middle" class="maplabel">${label(n)}</text></g>`; }).join('')}
-  </svg>`;
+  </svg>${arcs.length ? `<p class="row">${[...new Set(arcs.map((p) => p.type))].map((ty) => `<small style="color:${PACT_COLOR[ty]}">\u2500 ${PACTS[ty].name}</small>`).join(' ')}</p>` : ''}`;
 }
 
 // Crisis meters as a heatmap row. A meter full at the start of a year means that crisis hits this year.
@@ -205,6 +219,100 @@ function worldCard(n, q) {
     ${q.crises.map((c) => `<div class="alert bad"><b>${CRISES[c].name} this year.</b> Your ${c} meter was full: ${fmtEffects(CRISES[c].effects)}.</div>`).join('')}`;
 }
 
+// ---------- breakthroughs, research and pacts ----------
+const pactsRunning = (t) => (A.game.pacts || []).filter((p) => p.from <= t && t <= p.to);
+const roleFx = (o, n) => PACTS[o.type][o.member === n ? 'member' : 'host'].map(([k, v]) => [k, o.member === n && o.worse && v < 0 ? v * 1.5 : v]);
+
+function btBlock(n, d, b) {
+  const t = A.game.turn, s = A.game.st[n], owner = ownerOf(A.game, b);
+  const head = `<p class="world-event bt-event"><span>Breakthrough ${year(t)} · ${b.track} research</span><b>${b.name}</b><small>${b.text}</small></p>
+    <p><small>Owner: <b>${owner ? name(owner) : 'a global consortium'}</b>, the top funder of ${b.track} research. The owner earns royalties for 3 years.</small></p>`;
+  if (owner === n) return `${head}<div class="alert ok"><b>You own it.</b> ${fmtEffects(responseEffects(b, 'own', s))} now, sales for 3 years, and ${b.row} a year in royalties plus whatever others pay to license it.</div>`;
+  const txt = responseText(b, null, owner);
+  return `${head}${RESPONSE_KINDS.map((k) => `<button class="option ${d.bt[b.id] === k ? 'on' : ''}" data-act="bt" data-id="${b.id}" data-v="${k}"><b>${RESPONSES[k].label}</b>${txt[k]}<small>${fmtEffects(responseEffects(b, k, s)) || 'No effect now.'}</small></button>`).join('')}`;
+}
+
+function offerBlock(n, d, o) {
+  const t = A.game.turn, other = counterpart(o, n), on = d.pact.accept.includes(o.id);
+  const ex = PACTS[o.type].excl, clash = ex && d.pact.accept.some((id) => id.startsWith(`${ex}.`));
+  const theirs = PACTS[o.type][o.member === n ? 'host' : 'member'];
+  return `<div class="offer"><p><b>${name(other)} offers: ${PACTS[o.type].name}</b>${o.reneg ? ' <span class="down">(renegotiated: your costs +50%)</span>' : ''}${o.from ? ' (proposed by their player)' : ''}</p>
+    <p><small>${PACTS[o.type].text} Runs ${year(t + 1)} to ${year(t + 3)}. Each year you get ${fmtEffects(roleFx(o, n)) || 'nothing directly'}${theirs.length && other !== PARTNER ? `; ${other} gets ${fmtEffects(theirs)}` : ''}.</small></p>
+    ${clash ? '<p><small class="down">You cannot sign both the US chip pact and the China factory pact.</small></p>' : `<div class="seg"><button data-act="offer" data-id="${o.id}" data-v="yes" class="${on ? 'on' : ''}">Accept</button><button data-act="offer" data-id="${o.id}" data-v="no" class="${on ? '' : 'on'}">Decline</button></div>`}</div>`;
+}
+
+function dealsCard(n, d) {
+  const t = A.game.turn;
+  const lands = landing(A.game, t), offers = offersOf(A.game, n, t);
+  const mine = activePacts(A.game, n, t), props = proposable(A.game, n, t);
+  const pick = props.find((o) => o.id === d.pact.propose);
+  const ans = pick ? answerTo(A.game, n, pick) : null;
+  const body = [
+    lands.map((b) => btBlock(n, d, b)).join(''),
+    offers.length ? `<h4>Pact offers</h4>${offers.map((o) => offerBlock(n, d, o)).join('')}` : '',
+    mine.length ? `<h4>Your pacts</h4>${mine.map((p) => { const other = p.host === n ? p.member : p.host, brk = d.pact.break.includes(p.id);
+      return `<div class="offer"><p><b>${PACTS[p.type].name}</b> with ${name(other)}, to ${year(p.to)}. This year: ${fmtEffects(roleFx(p, n)) || 'nothing directly'}.</p>
+      ${p.to > t ? `<button class="small ${brk ? 'on' : ''}" data-act="brk" data-id="${p.id}">${brk ? 'Breaking it (tap to keep)' : 'Break it'}</button><small> Breaking costs confidence ${Math.round(BREAK.conf * 100)}% and ${Math.abs(BREAK.cash)} now; it ends after ${year(t)}${other !== PARTNER && A.game.seats[other] !== 'human' ? `, and ${other} comes back next year with worse terms` : ''}.</small>` : '<small>Ends this year.</small>'}</div>`; }).join('')}` : '',
+    props.length ? `<details ${d.pact.propose ? 'open' : ''}><summary>Propose a pact (one a year)</summary>
+      <select data-act="propose"><option value="">No proposal</option>${props.map((o) => `<option value="${o.id}" ${o.id === d.pact.propose ? 'selected' : ''}>${PACTS[o.type].name} with ${counterpart(o, n)}${o.type === 'energy' ? (o.member === n ? ' (you buy)' : ' (you sell)') : ''}</option>`).join('')}</select>
+      ${pick ? `<p><small>${PACTS[pick.type].text} You would get ${fmtEffects(roleFx(pick, n)) || 'nothing directly'} a year, ${year(t + 1)} to ${year(t + 3)}.</small></p>
+        <p class="${ans.ok ? 'up' : ans.ok === false ? 'down' : ''}"><small>${ans.ok ? '✓ ' : ans.ok === false ? '✗ ' : ''}${ans.why}.</small></p>` : ''}</details>` : '',
+  ].filter(Boolean);
+  if (!body.length) return '';
+  return `<div class="card"><h3>2. Breakthroughs and pacts</h3>${body.join('')}</div>`;
+}
+
+function nextInTrack(tr) {
+  return BREAKTHROUGHS.find((b) => b.track === tr && !A.game.bt?.[b.id]);
+}
+function trackLine(n, tr) {
+  const b = nextInTrack(tr), t = A.game.turn;
+  if (!b) return `Nothing left to discover in ${tr} before ${year(TURNS)}. The money still raises innovation.`;
+  const o = outlook(A.game, b, t), mine = A.game.rd[n][tr];
+  const due = o.year > TURNS ? `after ${year(TURNS)}` : `in ${year(o.year)}`;
+  const pull = o.canPull ? ` World funding ${f1(o.cum)} of ${b.pull} pulls it into ${year(b.base - 1)}.` : '';
+  const min = b.min && o.cum < b.min ? ` It slips a year unless world funding reaches ${b.min}.` : '';
+  return `${tr}: next is ${b.name}, due ${due}.${pull}${min} Top funder: ${o.owner ? o.owner : 'nobody yet'}${o.owner === n ? ' (you)' : `; you have ${f1(mine)}`}.`;
+}
+function researchPicker(n, d) {
+  return `<div class="tracks"><small>Aim R&D at:</small> ${TRACKS.map((tr) => `<button class="small ${d.track === tr ? 'on' : ''}" data-act="track" data-v="${tr}" title="${TRACK_HELP[tr]}">${tr}</button>`).join('')}</div>
+    <small>${trackLine(n, d.track)} The top funder of a track owns its breakthrough.</small>
+    <details><summary><small>Research race</small></summary><table><tr><th>Breakthrough</th><th>Due</th><th>Funding</th><th>Leader</th></tr>
+    ${BREAKTHROUGHS.filter((b) => !A.game.bt?.[b.id]).map((b) => { const o = outlook(A.game, b); return `<tr><td style="text-align:left">${b.name}<br><small>${b.track}</small></td><td>${o.year > TURNS ? 'after ' + year(TURNS) : year(o.year)}</td><td>${f1(o.cum)}${o.canPull ? `/${b.pull}` : ''}</td><td>${o.owner || '–'}</td></tr>`; }).join('')}</table>
+    <small>Funding: world R&D money aimed at the track so far. Reaching the number shown pulls the breakthrough a year earlier.</small></details>`;
+}
+
+function btResult(n, t) {
+  const landed = Object.entries(A.game.bt || {}).filter(([, r]) => r.year === t);
+  if (!landed.length) return '';
+  return `<div class="card"><h3>Breakthroughs in ${year(t)}</h3>${landed.map(([id, r]) => `<p class="world-event bt-event"><span>${BT[id].track} research · owner ${r.owner ? name(r.owner) : 'a global consortium'}</span><b>${BT[id].name}</b><small>${BT[id].text}</small></p>
+    <div class="resp">${COUNTRIES.map((c) => `<span class="k-${r.resp[c]} ${A.game.seats[c] === 'human' ? 'me' : ''}">${PROFILE[c].flag} ${KIND_LABEL[r.resp[c]]}</span>`).join('')}</div>`).join('')}
+    <p><small>Your research money and royalties this year: ${sign(A.game.hist[n][t].researchCash || 0)} (sales from what you hold scale at ${Math.round(ROUTE[A.game.hist[n][t].route || 'none'] * 100)}%: ${{ own: 'your own factories', China: 'Chinese factories', ally: 'Japanese factories', none: 'small batches, no factory partner' }[A.game.hist[n][t].route || 'none']}).</small></p></div>`;
+}
+
+function dealsResult(n, t) {
+  const deals = (A.game.deals || []).filter((x) => x.t === t);
+  const running = pactsRunning(t + 1);
+  if (!deals.length && !running.length) return '';
+  const line = (x) => {
+    const P = PACTS[x.type].name, pair = `${x.host} and ${x.member}`;
+    if (x.kind === 'signed') return `${name(x.by)} signed: ${P} (${pair}), ${year(t + 1)} to ${year(t + 3)}${x.worse ? ', on worse terms' : ''}.`;
+    if (x.kind === 'broken') return `${name(x.by)} broke the ${P} (${pair}). It ends after ${year(t)}.`;
+    if (x.kind === 'proposed') return `${name(x.by)} proposed the ${P} to ${x.to}; ${x.to}’s player decides next year.`;
+    return `${name(x.by)} proposed the ${P}; ${x.why}.`;
+  };
+  return `<div class="card"><h3>Pacts</h3>${deals.length ? deals.map((x) => `<p class="${x.by === n || x.host === n || x.member === n ? '' : 'muted'}"><small>${line(x)}</small></p>`).join('') : '<p class="muted"><small>No new pacts this year.</small></p>'}
+    ${running.length ? worldMap({ mode: 'roster', seats: A.game.seats, arcs: running }) + `<p><small>Lines: pacts running in ${year(t + 1)}.</small></p>` : ''}</div>`;
+}
+
+function aheadDeals(n) {
+  const t = A.game.turn;
+  const lands = landing(A.game, t), offers = offersOf(A.game, n, t);
+  const out = lands.map((b) => `<p class="world-event bt-event"><span>Breakthrough due ${year(t)}</span><b>${b.name}</b><small>Owner: ${ownerOf(A.game, b) || 'a global consortium'}. ${ownerOf(A.game, b) === n ? 'You own it.' : 'You will choose: license, copy, co-develop or skip.'}</small></p>`);
+  if (offers.length) out.push(`<p><small>Pact offers waiting: ${offers.map((o) => `${PACTS[o.type].name} from ${counterpart(o, n)}`).join('; ')}.</small></p>`);
+  return out.join('');
+}
+
 function paper(n) {
   const page = A.papers?.[n] || [];
   if (!page.length) return '';
@@ -220,7 +328,7 @@ function startScreen() {
   const runs = (store.get(RUNS) || []).slice().sort((a, b) => b.vsPar - a.vsPar).slice(0, 8);
   const hcount = PLAYABLE.filter((n) => setup.seats[n] === 'human').length;
   const startLabel = hcount === 0 ? 'Watch the bots play' : hcount === 1 ? `Start as ${PLAYABLE.find((n) => setup.seats[n] === 'human')}` : `Start pass-and-play (${hcount} players)`;
-  return `<h1>CHOKEPOINT</h1><p class="muted">v3 playtest · 9 years · about 10 minutes</p>
+  return `<h1>CHOKEPOINT</h1><p class="muted">v3.2 playtest · 9 years · about 12 to 15 minutes</p>
   <p class="thesis">Building a frontier lab is one path, not the finish line. Play your country’s real hand.</p>
   ${saved && saved.game?.version === VERSION && !saved.finishedAt ? `<div class="card"><div class="row spread"><span>Unfinished game: year ${year(Math.min(saved.game.turn, TURNS))}</span><button data-act="resume">Resume</button></div></div>` : ''}
   <details class="card"><summary>How it works (30 seconds)</summary>
@@ -228,6 +336,8 @@ function startScreen() {
     <p>Compute is capped by your weakest link: power, grid, water, data centres or chips.</p>
     <p>You only place part of your country’s money. Private investors place the rest, and you can steer them.</p>
     <p>Other countries chase energy and talent too. When energy gets scarce, importers pay. Shocks are forecast a year ahead.</p>
+    <p>Aim your R&D at one of six research tracks. Breakthroughs land on a researched timeline; the top funder owns each one. Everyone else licenses, copies, co-develops or skips.</p>
+    <p>The US, China, energy sellers and Japan offer 3-year pacts. You can propose one a year.</p>
     <p>Beat your par: the score a bot gets playing your country.</p></details>
   <div class="card"><h3>World</h3><div class="seg">${Object.entries(SCENARIOS).map(([k, v]) => `<button data-act="scenario" data-v="${k}" class="${setup.scenario === k ? 'on' : ''}">${v.label}</button>`).join('')}</div>
     <p><small>${SCENARIOS[setup.scenario].note}</small></p></div>
@@ -266,22 +376,30 @@ function turnScreen() {
   <div class="card"><h3>1. This year’s event</h3><p><b>${card[0]}</b></p>
     <button class="option ${d.event === 'A' ? 'on' : ''}" data-act="event" data-v="A"><b>A</b>${card[1]}</button>
     <button class="option ${d.event === 'B' ? 'on' : ''}" data-act="event" data-v="B"><b>B</b>${card[2]}</button></div>
-  <div class="card"><h3>2. Spend your budget</h3>
+  ${dealsCard(n, d)}
+  <div class="card"><h3>3. Spend your budget</h3>
     <div class="row spread"><span>You have <b class="big" style="font-size:1.6rem">${f2(Math.max(0, q.budget))}</b> to spend</span>
       <span class="row"><button class="small" data-act="sameAsLast">Last year’s split</button><button class="small" data-act="clear">Clear</button></span></div>
-    <p><small>Base ${f2(q.base)}${q.crisis ? ' (halved by austerity)' : ''} − interest ${f2(q.interest)} − fuel ${f2(q.fuel)}${d.borrow ? ` + borrowed ${d.borrow}` : ''}${q.eventCash ? ` ${sign(q.eventCash, 1)} from events, shocks and crises` : ''}${q.inc ? ` − steering ${f2(q.inc)}` : ''}.${d.event ? '' : ' Pick A or B to see the final number.'}</small></p>
+    <p><small>Base ${f2(q.base)}${q.crisis ? ' (halved by austerity)' : ''} − interest ${f2(q.interest)} − fuel ${f2(q.fuel)}${d.borrow ? ` + borrowed ${d.borrow}` : ''}${Math.abs(q.eventCash - q.researchCash - q.pactCash) > 0.005 ? ` ${sign(q.eventCash - q.researchCash - q.pactCash, 1)} from events, shocks and crises` : ''}${Math.abs(q.researchCash) > 0.005 ? ` ${sign(q.researchCash, 1)} from research (fees, royalties, sales)` : ''}${Math.abs(q.pactCash) > 0.005 ? ` ${sign(q.pactCash, 1)} from pacts` : ''}${q.inc ? ` − steering ${f2(q.inc)}` : ''}.${d.event ? '' : ' Pick A or B to see the final number.'}</small></p>
     ${d.prefilled ? '<p><small>Prefilled with last year’s split. Adjust as you like.</small></p>' : ''}
     ${BUCKETS.map((b, i) => `<div class="slider"><label for="s${i}">${b}</label><output id="o${i}">${f2(Number(d.spend[i]))}</output>
       <input id="s${i}" type="range" min="0" max="${max}" step="0.05" value="${d.spend[i]}" data-i="${i}">
-      <small>${BUCKET_HELP[i]}${i === 4 && lastHadLab < frontier(t) - 3 ? ' Your lab is far behind the frontier.' : ''}</small></div>`).join('')}
+      <small>${BUCKET_HELP[i]}${i === 4 && lastHadLab < frontier(t) - 3 ? ' Your lab is far behind the frontier.' : ''}</small>${i === 1 ? researchPicker(n, d) : ''}</div>`).join('')}
     <div class="meter" id="meter"><div style="width:0"></div></div><p id="meterText"><small></small></p>
     <p><small>Private investors will also put in about <b>${f2(q.pv)}</b>${q.flight < 1 ? ' (cut by 30%: compute is too low)' : ''}, mostly into ${topPrivate(n, d.target)}.</small></p></div>
-  <details class="card" ${d.borrow || d.target !== 'None' ? 'open' : ''}><summary>3. Borrowing and steering private money (optional)</summary>
+  <details class="card" ${d.borrow || d.target !== 'None' ? 'open' : ''}><summary>4. Borrowing and steering private money (optional)</summary>
     <p>Borrow this year: <span class="seg">${[0, 1, 2, 3].map((b) => `<button data-act="borrow" data-v="${b}" class="${d.borrow === b ? 'on' : ''}">${b}</button>`).join('')}</span></p>
     <p><small>Borrowing adds to debt for good. Interest comes out of every future budget. Interest plus fuel above ${pct(G.crisisThr)} of your base budget for two years triggers austerity.</small></p>
     <p>Steer private money to: <select data-act="target">${['None', ...BUCKETS].map((b) => `<option ${d.target === b ? 'selected' : ''}>${b}</option>`).join('')}</select></p>
     <p><small>Steering costs ${G.incCost} a year. Changing it after year 1 spooks investors (confidence −${pct(G.reversal)}).</small></p></details>
-  <div class="sticky"><div><button class="primary" data-act="submit" ${d.event ? '' : 'disabled'}>${d.event ? `End ${year(t)}` : 'Pick A or B first'}</button></div></div>`;
+  <div class="sticky"><div>${(() => { const need = needs(n, d); return `<button class="primary" data-act="submit" ${need ? 'disabled' : ''}>${need || `End ${year(t)}`}</button>`; })()}</div></div>`;
+}
+
+function needs(n, d) {
+  if (!d.event) return 'Pick A or B first';
+  const open = landing(A.game, A.game.turn).filter((b) => ownerOf(A.game, b) !== n && !d.bt[b.id]);
+  if (open.length) return `Choose how to get ${open[0].name}`;
+  return '';
 }
 
 function topPrivate(n, target) {
@@ -342,7 +460,9 @@ function resultScreen() {
     ${worldLine}${crisisHits}${shock}${warns.map(([k, txt]) => `<div class="alert ${k === 'ok' ? '' : k}">${txt}</div>`).join('') || (crisisHits || shock ? '' : '<p class="muted">No warnings.</p>')}
   </div>
   ${paper(n)}
-  ${last ? '' : `<div class="card"><h3>Looking ahead to ${year(t + 1)}</h3>${nextWorld}${gauge(worldPressure(A.game))}${meterRow(n)}${shockLines(n, true)}</div>`}
+  ${btResult(n, t)}
+  ${dealsResult(n, t)}
+  ${last ? '' : `<div class="card"><h3>Looking ahead to ${year(t + 1)}</h3>${nextWorld}${aheadDeals(n)}${gauge(worldPressure(A.game))}${meterRow(n)}${shockLines(n, true)}</div>`}
   <div class="card"><h3>World this year</h3>${worldMap({ mode: 'change' })}<h3>League</h3><table><tr><th>Country</th><th>Prosperity</th><th>Change</th><th>vs bot pace</th></tr>
     ${COUNTRIES.map((c) => { const hh = A.game.hist[c]; const d2 = hh[t].P - hh[t - 1].P; return `<tr class="${A.game.seats[c] === 'human' ? 'me' : ''}"><td>${name(c)} <small>${A.game.seats[c] === 'human' ? 'player' : 'bot'}</small></td><td>${f2(hh[t].P)}</td><td class="${d2 >= 0 ? 'up' : 'down'}">${sign(d2)}</td><td>${sign(hh[t].P - A.par.path[c][t])}</td></tr>`; }).join('')}</table>
     ${Object.keys(A.botLines).length ? `<details style="margin-top:12px"><summary>What the bots did (${Object.keys(A.botLines).length})</summary>${Object.values(A.botLines).map((l) => `<p><small>${l}</small></p>`).join('')}</details>` : ''}</div>
@@ -381,7 +501,9 @@ function swings(n) {
 
 function resultText(n) {
   const r = scoreOf(A.game, n), par = A.par.score[n];
-  return `CHOKEPOINT v3 | ${n} | ${SCENARIOS[A.game.scenario].label} | score ${f1(r.score)} vs par ${f1(par)} (${sign(r.score - par, 1)}) | goal ${r.goal ? 'met' : 'missed'} | crises ${r.crises} | shocks hit ${r.hits.length} | time ${mmss(elapsed())} | events ${A.game.choices[n].join('')}`;
+  const owned = Object.values(A.game.bt || {}).filter((x) => x.owner === n).length, held = (A.game.hold?.[n] || []).length;
+  const pacts = (A.game.deals || []).filter((x) => x.kind === 'signed' && (x.host === n || x.member === n)).length;
+  return `CHOKEPOINT ${VERSION} | ${n} | ${SCENARIOS[A.game.scenario].label} | score ${f1(r.score)} vs par ${f1(par)} (${sign(r.score - par, 1)}) | goal ${r.goal ? 'met' : 'missed'} | crises ${r.crises} | shocks hit ${r.hits.length} | IP owned ${owned}, held ${held} | pacts ${pacts} | time ${mmss(elapsed())} | events ${A.game.choices[n].join('')}`;
 }
 
 function recordRuns() {
@@ -416,7 +538,7 @@ function endScreen() {
 
 function watchScreen() {
   const t = A.game.turn;
-  return `<div class="card"><h2>Bots only · ${year(t)}</h2><p>All three seats are bots. Step through the years to see how they play.</p>
+  return `<div class="card"><h2>Bots only · ${year(t)}</h2><p>Every seat is a bot. Step through the years to see how they play.</p>
     <button class="primary" data-act="watchNext">Play ${year(t)}</button></div>
     <div class="card"><h3>Prosperity so far</h3>${chart()}</div>`;
 }
@@ -452,6 +574,19 @@ document.addEventListener('click', (ev) => {
   else if (act === 'clearruns') { store.del(RUNS); render(); }
   else if (act === 'takeTurn') { A.view = 'turn'; save(); render(); window.scrollTo(0, 0); }
   else if (act === 'event') { A.drafts[A.queue[0]].event = v; render(); }
+  else if (act === 'bt') { A.drafts[A.queue[0]].bt[b.dataset.id] = v; render(); }
+  else if (act === 'track') { A.drafts[A.queue[0]].track = v; render(); }
+  else if (act === 'offer') {
+    const p = A.drafts[A.queue[0]].pact, id = b.dataset.id;
+    p.accept = p.accept.filter((x) => x !== id);
+    if (v === 'yes') p.accept.push(id);
+    render();
+  }
+  else if (act === 'brk') {
+    const p = A.drafts[A.queue[0]].pact, id = b.dataset.id;
+    p.break = p.break.includes(id) ? p.break.filter((x) => x !== id) : [...p.break, id];
+    render();
+  }
   else if (act === 'borrow') { A.drafts[A.queue[0]].borrow = Number(v); render(); }
   else if (act === 'clear') { const d = A.drafts[A.queue[0]]; d.spend = [0, 0, 0, 0, 0, 0]; d.prefilled = false; render(); }
   else if (act === 'sameAsLast') {
@@ -486,6 +621,7 @@ document.addEventListener('input', (ev) => {
 
 document.addEventListener('change', (ev) => {
   if (ev.target.dataset?.act === 'target' && A?.queue?.length) { A.drafts[A.queue[0]].target = ev.target.value; render(); }
+  if (ev.target.dataset?.act === 'propose' && A?.queue?.length) { A.drafts[A.queue[0]].pact.propose = ev.target.value || null; render(); }
   if (ev.target.type === 'range') save();
 });
 
