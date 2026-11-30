@@ -1,3 +1,41 @@
+# CHOKEPOINT v3.2 Step 1: world events and crisis meters (separate route)
+
+Build ID: CP-V3.2-S1-20261130
+Status: LIVE PLAYTEST ROUTE at /v3/. The main 2035 game is unchanged. Older v3 saves are ignored (version check).
+
+[SRC] What changed: v3/world.js.
+- One shared world event a year, effects scaled by exposure:
+  - 2027: AI agents
+  - 2028: ransomware wave
+  - 2029: Chinese reactor exports (adds world energy supply)
+  - 2030: quantum scare plus the first AI drug
+  - 2031: the late Western small reactor
+  - 2032: water shortages plus cheap desalination (water builds 40% cheaper from then)
+  - 2033: brain-cell computers
+  - 2034: energy spike when pressure is above 1.5
+  - 2035: elections
+- Crisis meters for energy, water and cyber, plus the existing debt rule. Energy security already paid for counts half before it comes online.
+  - No crises in years 1 and 2; the same crisis never hits two years running.
+  - Per-country weak spots [ASM]: EU energy x2.2; Indonesia water x2.0 and energy x1.3; Australia cyber x1.25; UAE water x1.1.
+  - EU's starting energy security is now 4 and its private energy-security share 0.03; Indonesia's starting water is now 4.
+- Bots react to meters at 70% (India's bot at 85%).
+- The page shows:
+  - a world event card on the turn screen
+  - a meter heatmap with fix hints; meters on cooldown are marked "safe this year"
+  - next year's world event on the results
+  - a world lead story in the paper, crisis headlines for any country, and headline variants so the home paper does not repeat itself
+- Prefilled budgets round down so they never overspend.
+
+[SRC] Calibration with all bots in Calm: one UAE cyber crisis. In the Energy race: one India energy crisis plus the UAE cyber crisis. The neglect and defence pairs are in docs/V3_2_PLAN.md Step 1.
+
+[SRC] Tests: npm test, 63 passed (v3-world adds 8). tools/v3-browser-check.mjs passed in Chrome at 390x844 (solo game, pass-and-play race, reload and resume).
+
+[GAP] Steps 2 to 4 (breakthroughs, pacts, speed) are not built. Human retest of v3.2 has not been run.
+
+Rollback: revert this commit. v3.1 is the previous v3 commit on main.
+
+---
+
 # CHOKEPOINT v3.1 playtest build (separate route)
 
 Build ID: CP-V3.1-PLAYTEST-20261129

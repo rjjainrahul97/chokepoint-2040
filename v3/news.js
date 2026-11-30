@@ -2,7 +2,7 @@
 // Deterministic: the same game always prints the same paper. Satire hits every country.
 // Style guide (from Rahul's ratings, 29 Nov 2026): one line, specific, a twist at the end.
 // What landed: hypocrisy reversals, literal-minded geography, bureaucratic euphemism. What did not: plain cheering.
-import { COUNTRIES, DECK, START_YEAR } from './data.js?v=2';
+import { COUNTRIES, DECK, START_YEAR } from './data.js?v=3';
 
 export const OUTLETS = {
   bugle: { name: 'Bharat Bugle', city: 'Delhi', home: 'India' },
@@ -84,6 +84,33 @@ const SHOCK = {
     ['albion', 'Experts urge every country to have built a chip fab in 2015']] },
 };
 
+// The shared world event of each year leads the paper.
+const WORLD_NEWS = {
+  1: ['albion', 'AI agents now do most office work, including the meetings about AI agents'],
+  2: ['albion', 'Ransomware gangs thank governments for digitising everything at once'],
+  3: ['harmony', 'Small reactors, big friendships: China ships nuclear power with free maintenance for ever'],
+  4: ['ledger', 'Quantum computers threaten all encryption; banks respond by changing passwords to quantum123'],
+  5: ['harmony', 'First Western small reactor opens, only years late and billions over: a triumph of the market'],
+  6: ['gulf', 'Desalination goes cheap; Gulf reminds world it has been drinking the sea for decades'],
+  7: ['albion', 'Computers made of human brain cells raise ethical questions, mostly from the brain cells'],
+  8: ['ledger', 'Energy prices soar; free market works perfectly, for sellers'],
+  '8calm': ['courier', 'Energy markets hold steady; traders report crippling boredom'],
+  9: ['albion', 'Seven governments face voters; all seven claim to have won the AI race'],
+};
+const WORLD_EXTRA = { 4: ['bugle', 'First AI-designed drug approved; India launches the generic before the press release ends'] };
+
+// Crises from the meters: country-specific lines first, then a line for anyone.
+const CRISIS_NEWS = {
+  energy: { India: ['bugle', 'Rolling blackouts are scheduled outages, ministry clarifies by candlelight'],
+    EU: ['brussels', 'Europe asks citizens to save energy so data centres can use it'],
+    any: ['albion', '{C} rations power; its AI asked to think less'] },
+  water: { Indonesia: ['pagi', 'Jakarta sinks a little faster; ministry calls it a soft landing'],
+    UAE: ['gulf', 'Protesters ask why data centres drink first; data centres too busy cooling to reply'],
+    any: ['albion', 'Protesters in {C} ask why data centres get water before people'] },
+  cyber: { Australia: ['courier', 'Massive breach exposes Australians’ data again, as tradition demands'],
+    any: ['ledger', '{C} hit by AI-powered breach; hackers praise its openness'] },
+};
+
 // Situations that are not tied to one card
 const CRISIS = {
   India: ['bugle', 'Government blames 60 years of previous rule for India missing generative AI, invented in 2022'],
@@ -92,27 +119,39 @@ const CRISIS = {
   Indonesia: ['pagi', 'Budget cuts described as a strategic pause, not a pause'],
   Australia: ['courier', 'Australia tightens its belt, finds it was already tight'],
 };
+// Several lines each, so a country's own paper never repeats itself within a game.
 const HOME_UP = {
-  India: 'India’s AI growth beats every country that agreed to be measured',
-  UAE: 'Visionary leadership delivers another visionary year',
-  EU: 'EU growth confirmed, pending a review of the confirmation',
-  Indonesia: 'AI growth on track, says ministry; track under construction',
-  Australia: 'Australia has a solid year, mostly by digging',
+  India: ['India’s AI growth beats every country that agreed to be measured', 'India grows again; the Bugle grows its font size',
+    'Experts confirm India’s rise, experts confirmed by the Bugle'],
+  UAE: ['Visionary leadership delivers another visionary year', 'UAE grows so fast the skyline needs a software update',
+    'Another record year; the records were also built this year'],
+  EU: ['EU growth confirmed, pending a review of the confirmation', 'Europe grows; Commission drafts a regulation on growing',
+    'Growth returns to Europe, subject to a public consultation'],
+  Indonesia: ['AI growth on track, says ministry; track under construction', 'Indonesia grows; Jakarta grows too, mostly downwards',
+    'New growth figures beat targets set last week'],
+  Australia: ['Australia has a solid year, mostly by digging', 'Economy booms; Australians blame the weather anyway',
+    'Australia grows, ships the growth to China'],
 };
 const HOME_DOWN = {
-  India: 'Temporary dip in prosperity is a long-term investment, sources close to the dip confirm',
-  UAE: 'Minor correction in the UAE described as a visionary pause',
-  EU: 'EU prosperity dips; Commission forms a working group on dipping',
-  Indonesia: 'Prosperity dips only in absolute terms, ministry clarifies',
-  Australia: 'Australia goes backwards, calls it reverse swing',
+  India: ['Temporary dip in prosperity is a long-term investment, sources close to the dip confirm',
+    'Prosperity falls, but with more confidence than any other country'],
+  UAE: ['Minor correction in the UAE described as a visionary pause', 'UAE dips; a committee of visionaries is formed'],
+  EU: ['EU prosperity dips; Commission forms a working group on dipping', 'Europe shrinks, but in full compliance'],
+  Indonesia: ['Prosperity dips only in absolute terms, ministry clarifies', 'Slowdown is a strategic breathing space, says ministry, breathing heavily'],
+  Australia: ['Australia goes backwards, calls it reverse swing', 'Prosperity falls; Australians say she’ll be right. She isn’t'],
 };
+const SCARCITY = ['Energy scarcity hits importers; Gulf offers thoughts, prayers and long-term contracts',
+  'Importers discover energy has a price; exporters discover it has two',
+  'World energy squeeze tightens; Gulf announces sympathy at market rates'];
+const FLIGHT = ['Investors flee {C}: compute too low, excuses too high',
+  'Investors quit {C}, citing a shortage of computers and a surplus of plans'];
 
-const fmtEffects = (list) => list.map(([k, v]) => {
+export const fmtEffects = (list) => list.map(([k, v]) => {
   const name = { Cash: 'cash', Chip: 'chips', Conf: 'confidence', Rate: 'interest rate', Talent: 'talent', Boost: 'innovation boost',
     Host: 'foreign dependence', Water: 'water', Grid: 'grid', DC: 'data centres', Adopt: 'adoption', Lab: 'lab', Innov: 'innovation',
     Power: 'power', H: 'energy security', Supply: 'world energy supply' }[k] || k;
   if (v === 'US4') return 'chips +1 to +3';
-  const val = k === 'Adopt' || k === 'Conf' || k === 'Rate' ? `${v > 0 ? '+' : '−'}${Math.round(Math.abs(v) * 1000) / 10}%` : `${v > 0 ? '+' : '−'}${Math.abs(v)}`;
+  const val = k === 'Adopt' || k === 'Conf' || k === 'Rate' ? `${v > 0 ? '+' : '−'}${Math.round(Math.abs(v) * 1000) / 10}%` : `${v > 0 ? '+' : '−'}${Math.round(Math.abs(v) * 100) / 100}`;
   return `${name} ${val}`;
 }).join(', ');
 
@@ -129,34 +168,48 @@ export function frontPage(state, viewer, used = []) {
   const t = state.turn - 1, F = facts(state), me = F.find((f) => f.c === viewer);
   const seen = new Set(used), out = [];
   const take = (id, outlet, headline, about, dek) => {
-    if (seen.has(id) || out.some((x) => x.outlet === outlet) || out.length >= 3) return false;
+    if (seen.has(id) || out.some((x) => x.outlet === outlet) || out.length >= 4) return false;
     seen.add(id); out.push({ id, outlet, ...OUTLETS[outlet], headline, about, dek, year: START_YEAR + t - 1 });
     return true;
   };
   const card = (c, ev) => DECK[c][t];
+  const fresh = (prefix, lines) => { const i = lines.findIndex((_, k) => !seen.has(`${prefix}.${k}`)); return i < 0 ? null : [`${prefix}.${i}`, lines[i]]; };
   const evDek = (f) => { const cd = card(f.c, f.ev); return cd ? `${f.c} chose: ${f.ev === 'A' ? cd[1] : cd[2]}. Effect: ${fmtEffects(f.ev === 'A' ? cd[3] : cd[4]) || 'none'}.` : ''; };
   const shockDek = (f) => `${f.h.shock} hit ${f.c}.`;
   const home = HOME[viewer];
 
-  // 1. Viewer: crisis, shock, event, then home spin on the year
+  // 0. The world event leads every edition.
+  const Gp0 = state.log.at(-1)?.Gp ?? 1;
+  const wkey = t === 8 && Gp0 <= 1.5 ? '8calm' : t;
+  if (WORLD_NEWS[wkey]) take(`world.${t}`, WORLD_NEWS[wkey][0], WORLD_NEWS[wkey][1], null, me.h.world ? `World event: ${me.h.world.name}. ${me.h.world.text}` : '');
+  // 1. Viewer: meter crises, fiscal crisis, shock, event, then home spin on the year
+  for (const c of me.h.crises || []) {
+    const [o, h] = CRISIS_NEWS[c][viewer] || CRISIS_NEWS[c].any;
+    take(`crisis.${c}.${viewer}.${t}`, o, h.replace('{C}', viewer), viewer, `${viewer}’s ${c} meter was full: crisis this year.`);
+  }
   if (me.h.crisis && CRISIS[viewer]) take(`crisis.${viewer}.${t}`, CRISIS[viewer][0], CRISIS[viewer][1], viewer, `${viewer} is in a fiscal crisis: base budget halved.`);
   if (me.h.hit && SHOCK[me.h.shock]) for (const [o, h] of SHOCK[me.h.shock].hit) take(`shock.${me.h.shock}.${o}`, o, h, viewer, shockDek(me));
   for (const [o, h] of EVENT[`${viewer}.${t}.${me.ev}`] || []) take(`ev.${viewer}.${t}.${me.ev}.${o}`, o, h, viewer, evDek(me));
   if (!out.some((x) => x.outlet === home)) {
-    const line = me.dP >= 0 ? HOME_UP[viewer] : HOME_DOWN[viewer];
-    if (line) take(`home.${viewer}.${me.dP >= 0 ? 'up' : 'down'}.${t}`, home, line, viewer, `Prosperity ${me.dP >= 0 ? '+' : '−'}${Math.abs(me.dP).toFixed(2)} this year.`);
+    const pick = fresh(`home.${viewer}.${me.dP >= 0 ? 'up' : 'down'}`, (me.dP >= 0 ? HOME_UP : HOME_DOWN)[viewer] || []);
+    if (pick) take(pick[0], home, pick[1], viewer, `Prosperity ${me.dP >= 0 ? '+' : '−'}${Math.abs(me.dP).toFixed(2)} this year.`);
   }
-  if (me.h.flight < 1) take(`flight.${viewer}.${t}`, 'ledger', `Investors flee ${viewer}: compute too low, excuses too high`, viewer, 'Private money cut by 30% because compute fell below 2.5.');
+  if (me.h.flight < 1) { const pick = fresh(`flight.${viewer}`, FLIGHT); if (pick) take(pick[0], 'ledger', pick[1].replace('{C}', viewer), viewer, 'Private money cut by 30% because compute fell below 2.5.'); }
 
-  // 2. World: other countries' shocks and choices, US and China first, then everyone else
+  // 2. World: other countries' crises, shocks and choices, US and China first, then everyone else
   const others = F.filter((f) => f.c !== viewer).sort((a, b) => ['US', 'China'].indexOf(b.c) - ['US', 'China'].indexOf(a.c));
+  for (const f of others) for (const c of f.h.crises || []) {
+    const [o, h] = CRISIS_NEWS[c][f.c] || CRISIS_NEWS[c].any;
+    take(`crisis.${c}.${f.c}.${t}`, o, h.replace('{C}', f.c), f.c, `${f.c}’s ${c} meter was full: crisis this year.`);
+  }
+  if (WORLD_EXTRA[t]) take(`world.extra.${t}`, WORLD_EXTRA[t][0], WORLD_EXTRA[t][1], null, '');
   for (const f of others) {
-    if (out.length >= 3) break;
+    if (out.length >= 4) break;
     if (f.h.hit && SHOCK[f.h.shock]) for (const [o, h] of SHOCK[f.h.shock].hit) take(`shock.${f.h.shock}.${o}`, o, h, f.c, shockDek(f));
     for (const [o, h] of EVENT[`${f.c}.${t}.${f.ev}`] || []) take(`ev.${f.c}.${t}.${f.ev}.${o}`, o, h, f.c, evDek(f));
   }
   // 3. Energy market colour when energy is scarce
   const Gp = state.log.at(-1)?.Gp ?? 1;
-  if (Gp > 1.3) take(`energy.${t}`, 'gulf', 'Energy scarcity hits importers; Gulf offers thoughts, prayers and long-term contracts', null, `World energy pressure ${Gp.toFixed(2)}: importers pay more for fuel and builds.`);
+  if (Gp > 1.3) { const pick = fresh('energy', SCARCITY); if (pick) take(pick[0], 'gulf', pick[1], null, `World energy pressure ${Gp.toFixed(2)}: importers pay more for fuel and builds.`); }
   return out;
 }

@@ -11,6 +11,19 @@ The existing game at the root URL is unchanged. v3 is a separate playtest build 
 - Chips are a link like power or water. Infrastructure money builds the weakest link. Chips can only be bought up to a yearly licence quota (US 3, EU and Australia 1.5, India and UAE 1, Indonesia 0.8, China 0.6).
 - A newspaper each year: three clippings from made-up outlets react to what you and others did and suffered, with the effect underneath.
 - A world map, the existing cartoon envoys as portraits, and the league for all seven countries.
+- (v3.2) One world event a year for everyone, on a calendar drawn from research:
+  - 2027: AI agents
+  - 2028: ransomware wave
+  - 2029: China sells small reactors abroad
+  - 2030: quantum code-breaking scare and the first AI-designed drug
+  - 2031: the first Western small reactor
+  - 2032: water shortages, then cheap desalination
+  - 2033: brain-cell computers
+  - 2034: energy price spike
+  - 2035: elections everywhere
+
+  Each event hits countries by exposure, and next year's event is shown in advance.
+- (v3.2) Crisis meters for debt, energy, water and cyber, shown as a heatmap. A meter at 100% at the start of a year means that crisis hits. Each country has a weak spot: India energy, the EU gas, Indonesia water, Australia and the UAE cyber.
 - Pass-and-play: two or three players can share one phone. The game asks you to hand it over between players.
 - 9 years. Each year has one event (pick A or B) and one budget split across 6 lines. Borrowing and steering private money are optional.
 - After each year, a result card shows where prosperity came from, any shock, warnings, next year's forecast and a league table.

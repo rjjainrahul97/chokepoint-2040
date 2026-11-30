@@ -47,7 +47,7 @@ test('v3.1 bots react to world energy pressure', () => {
 const REAL_HAND = {
   India: shares([0.4, 0, 0.2, 0, 0, 0.4], 'Talent', 'bot'),
   UAE: shares([0.33, 0.67, 0, 0, 0, 0], 'Talent', 'bot'),
-  EU: shares([0.67, 0, 0.33, 0, 0, 0], 'Adoption', 'B'),
+  EU: shares([0.2, 0, 0.2, 0.4, 0, 0.2], 'None', 'A'),
   Indonesia: shares([1, 0, 0, 0, 0, 0], 'None', 'B'),
   Australia: shares([0, 0.5, 0.5, 0, 0, 0], 'None', 'A'),
 };

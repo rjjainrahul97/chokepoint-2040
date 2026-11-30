@@ -1,9 +1,10 @@
 // CHOKEPOINT v3 playtest UI. One event and one budget a year, 9 years, bots fill empty seats.
-import { COUNTRIES, PLAYABLE, BOT_ONLY, BUCKETS, TURNS, START_YEAR, C, G, DECK, SCENARIOS, PROFILE, BUCKET_HELP } from './data.js?v=2';
-import { frontPage } from './news.js?v=2';
+import { COUNTRIES, PLAYABLE, BOT_ONLY, BUCKETS, TURNS, START_YEAR, C, G, DECK, SCENARIOS, PROFILE, BUCKET_HELP } from './data.js?v=3';
+import { frontPage, fmtEffects } from './news.js?v=3';
+import { WORLD, CRISES, CRISIS_FROM } from './world.js?v=3';
 import { MAP } from '../src/map-data.js?v=1';
-import { newGame, resolveTurn, previewBudget, shockWarning, worldPressure, scoreOf, frontier, isOver } from './engine.js?v=2';
-import { botDecision, botLine } from './bots.js?v=2';
+import { newGame, resolveTurn, previewBudget, shockWarning, worldPressure, scoreOf, frontier, isOver, crisisMeters, VERSION } from './engine.js?v=3';
+import { botDecision, botLine } from './bots.js?v=3';
 
 const SAVE = 'chokepoint_v3_save', RUNS = 'chokepoint_v3_runs';
 const COLOR = { India: '#e9ba7c', UAE: '#8ccfb5', EU: '#9db4ff', Indonesia: '#f29e8e', Australia: '#d7c56b', US: '#8cbcca', China: '#c99ad6' };
@@ -50,7 +51,7 @@ function beginYear() {
     const q = previewBudget(A.game, n, { event: undefined, borrow: 0, target });
     let spend = [0, 0, 0, 0, 0, 0];
     const lastTotal = last ? last.spend.reduce((x, y) => x + y, 0) : 0;
-    if (lastTotal > 0) spend = last.spend.map((x) => Math.round((x / lastTotal) * Math.max(0, q.budget) * 20) / 20);
+    if (lastTotal > 0) spend = last.spend.map((x) => Math.floor((x / lastTotal) * Math.max(0, q.budget) * 20) / 20);
     A.drafts[n] = { event: null, borrow: 0, target, spend, prefilled: lastTotal > 0 };
   }
   if (!A.queue.length) { A.view = 'watch'; } else { A.view = A.queue.length && humans().length > 1 ? 'pass' : 'turn'; }
@@ -132,22 +133,23 @@ function metricNow(n, metric) {
   return metric === 'Interest' ? A.game.hist[n].at(-1).interest : A.game.st[n][metric];
 }
 
-function shockLines(n) {
+function shockLines(n, ahead = false) {
   const t = A.game.turn, out = [];
+  const thisLabel = ahead ? `In ${year(t)}` : 'This year', nextLabel = ahead ? `In ${year(t + 1)}` : 'Next year';
   const now = shockWarning(n, t);
   if (now) {
     const q = previewBudget(A.game, n, { event: undefined });
     out.push(q.hit
-      ? `<div class="alert bad"><b>This year: ${now.name}.</b> It will hit you${now.metric === 'Always' ? ' (it hits everyone; your own innovation softens it)' : `: ${now.metric.toLowerCase()} is ${f2(metricNow(n, now.metric))}`}.</div>`
-      : `<div class="alert"><b>This year: ${now.name}.</b> You are ready, so it will miss you.</div>`);
+      ? `<div class="alert bad"><b>${thisLabel}: ${now.name}.</b> It will hit you${now.metric === 'Always' ? ' (it hits everyone; your own innovation softens it)' : `: ${now.metric.toLowerCase()} is ${f2(metricNow(n, now.metric))}`}.</div>`
+      : `<div class="alert"><b>${thisLabel}: ${now.name}.</b> You are ready, so it will miss you.</div>`);
   }
   const next = t < TURNS ? shockWarning(n, t + 1) : null;
   if (next) {
-    if (next.metric === 'Always') out.push(`<div class="alert warn"><b>Next year:</b> ${next.text}</div>`);
+    if (next.metric === 'Always') out.push(`<div class="alert warn"><b>${nextLabel}:</b> ${next.text}</div>`);
     else {
       const v = metricNow(n, next.metric);
       const ok = next.cmp === '<' ? v >= next.threshold : v <= next.threshold;
-      out.push(`<div class="alert ${ok ? '' : 'warn'}"><b>Next year:</b> ${next.text} Now: ${f2(v)}${ok ? ', so you are on track.' : '. Act this year.'}</div>`);
+      out.push(`<div class="alert ${ok ? '' : 'warn'}"><b>${nextLabel}:</b> ${next.text} Now: ${f2(v)}${ok ? ', so you are on track.' : '. Act this year.'}</div>`);
     }
   }
   return out.join('') || '<p class="muted">No shocks forecast for this year or next.</p>';
@@ -183,6 +185,26 @@ function worldMap({ mode = 'roster', seats = setup.seats } = {}) {
   </svg>`;
 }
 
+// Crisis meters as a heatmap row. A meter full at the start of a year means that crisis hits this year.
+function meterRow(n, t = A.game.turn) {
+  const m = crisisMeters(A.game, n, t);
+  const cells = [['fiscal', 'Debt'], ['energy', 'Energy'], ['water', 'Water'], ['cyber', 'Cyber']];
+  const tone = (v) => (v >= 1 ? 'm4' : v >= 0.75 ? 'm3' : v >= 0.5 ? 'm2' : 'm1');
+  const hot = cells.filter(([k]) => k !== 'fiscal' && m[k] >= 0.75 && !(t <= (A.game.cool?.[n]?.[k] ?? 0)) && m[k] < 1);
+  const cooling = (k) => k !== 'fiscal' && t <= (A.game.cool?.[n]?.[k] ?? 0);
+  return `<div class="meters">${cells.map(([k, label]) => `<div class="meter-cell ${cooling(k) ? 'm-cool' : tone(m[k])}"><b>${Math.round(m[k] * 100)}%</b><small>${label}${cooling(k) ? ' · safe this year' : ''}</small></div>`).join('')}</div>
+    <p><small>Crisis meters. Energy, water or cyber at 100% at the start of a year means that crisis hits that year${t < CRISIS_FROM ? ` (none before ${year(CRISIS_FROM)})` : ''}. Debt above 100% two years running means austerity.</small></p>
+    ${hot.map(([k, label]) => `<div class="alert warn"><b>${label} risk ${Math.round(m[k] * 100)}%.</b> ${CRISES[k].name} if it reaches 100% by next year. Fix: ${CRISES[k].fix}.</div>`).join('')}`;
+}
+
+function worldCard(n, q) {
+  const w = q.world;
+  if (!w) return '';
+  return `<p class="world-event"><span>World event ${year(A.game.turn)}</span><b>${w.name}</b><small>${w.text}</small></p>
+    <p><small>Effect on ${n}: ${q.worldFx.length ? fmtEffects(q.worldFx) : 'none this time'}.</small></p>
+    ${q.crises.map((c) => `<div class="alert bad"><b>${CRISES[c].name} this year.</b> Your ${c} meter was full: ${fmtEffects(CRISES[c].effects)}.</div>`).join('')}`;
+}
+
 function paper(n) {
   const page = A.papers?.[n] || [];
   if (!page.length) return '';
@@ -200,7 +222,7 @@ function startScreen() {
   const startLabel = hcount === 0 ? 'Watch the bots play' : hcount === 1 ? `Start as ${PLAYABLE.find((n) => setup.seats[n] === 'human')}` : `Start pass-and-play (${hcount} players)`;
   return `<h1>CHOKEPOINT</h1><p class="muted">v3 playtest · 9 years · about 10 minutes</p>
   <p class="thesis">Building a frontier lab is one path, not the finish line. Play your country’s real hand.</p>
-  ${saved && saved.game?.version === 'v3.1' && !saved.finishedAt ? `<div class="card"><div class="row spread"><span>Unfinished game: year ${year(Math.min(saved.game.turn, TURNS))}</span><button data-act="resume">Resume</button></div></div>` : ''}
+  ${saved && saved.game?.version === VERSION && !saved.finishedAt ? `<div class="card"><div class="row spread"><span>Unfinished game: year ${year(Math.min(saved.game.turn, TURNS))}</span><button data-act="resume">Resume</button></div></div>` : ''}
   <details class="card"><summary>How it works (30 seconds)</summary>
     <p>Each year: read one event and pick A or B. Then split your budget across six lines.</p>
     <p>Compute is capped by your weakest link: power, grid, water, data centres or chips.</p>
@@ -240,14 +262,14 @@ function turnScreen() {
   return `<div class="row spread"><h2><img class="face" src="${portrait(n)}" alt=""> ${name(n)} · ${year(t)}</h2><span class="muted">Year ${t} of ${TURNS} · <span id="timer">${mmss(elapsed())}</span></span></div>
   <p><small><b>Goal:</b> ${PROFILE[n].goal}</small></p>
   <div class="card"><h3>Your hand now</h3>${linkBars(s)}${statGrid(n)}</div>
-  <div class="card"><h3>World and shocks</h3>${gauge(worldPressure(A.game))}${shockLines(n)}</div>
+  <div class="card"><h3>World, shocks and crises</h3>${worldCard(n, q)}${gauge(worldPressure(A.game))}${meterRow(n)}${shockLines(n)}</div>
   <div class="card"><h3>1. This year’s event</h3><p><b>${card[0]}</b></p>
     <button class="option ${d.event === 'A' ? 'on' : ''}" data-act="event" data-v="A"><b>A</b>${card[1]}</button>
     <button class="option ${d.event === 'B' ? 'on' : ''}" data-act="event" data-v="B"><b>B</b>${card[2]}</button></div>
   <div class="card"><h3>2. Spend your budget</h3>
     <div class="row spread"><span>You have <b class="big" style="font-size:1.6rem">${f2(Math.max(0, q.budget))}</b> to spend</span>
       <span class="row"><button class="small" data-act="sameAsLast">Last year’s split</button><button class="small" data-act="clear">Clear</button></span></div>
-    <p><small>Base ${f2(q.base)}${q.crisis ? ' (halved by austerity)' : ''} − interest ${f2(q.interest)} − fuel ${f2(q.fuel)}${d.borrow ? ` + borrowed ${d.borrow}` : ''}${q.eventCash ? ` ${sign(q.eventCash, 1)} from the event and shocks` : ''}${q.inc ? ` − steering ${f2(q.inc)}` : ''}.${d.event ? '' : ' Pick A or B to see the final number.'}</small></p>
+    <p><small>Base ${f2(q.base)}${q.crisis ? ' (halved by austerity)' : ''} − interest ${f2(q.interest)} − fuel ${f2(q.fuel)}${d.borrow ? ` + borrowed ${d.borrow}` : ''}${q.eventCash ? ` ${sign(q.eventCash, 1)} from events, shocks and crises` : ''}${q.inc ? ` − steering ${f2(q.inc)}` : ''}.${d.event ? '' : ' Pick A or B to see the final number.'}</small></p>
     ${d.prefilled ? '<p><small>Prefilled with last year’s split. Adjust as you like.</small></p>' : ''}
     ${BUCKETS.map((b, i) => `<div class="slider"><label for="s${i}">${b}</label><output id="o${i}">${f2(Number(d.spend[i]))}</output>
       <input id="s${i}" type="range" min="0" max="${max}" step="0.05" value="${d.spend[i]}" data-i="${i}">
@@ -305,6 +327,9 @@ function resultScreen() {
   const scale = Math.max(0.3, ...parts.map((x) => Math.abs(x[1])));
   const hs = humans();
   const shock = h.shock ? (h.hit ? `<div class="alert bad shake"><b>${h.shock}:</b> it hit you.</div>` : `<div class="alert"><b>${h.shock}:</b> you were ready, so it missed.</div>`) : '';
+  const crisisHits = (h.crises || []).map((c) => `<div class="alert bad shake"><b>${CRISES[c].name}:</b> your ${c} meter was full. ${fmtEffects(CRISES[c].effects)}.</div>`).join('');
+  const worldLine = h.world ? `<p><small>World event: <b>${h.world.name}</b>. Effect on you: ${(h.worldFx || []).length ? fmtEffects(h.worldFx) : 'none'}.</small></p>` : '';
+  const nextWorld = !isOver(A.game) && WORLD[t + 1] ? `<p class="world-event"><span>Coming in ${year(t + 1)}</span><b>${WORLD[t + 1].name}</b><small>${WORLD[t + 1].text}</small></p>` : '';
   const warns = warningsFor(n, h, dec);
   const last = isOver(A.game);
   return `<div class="row spread"><h2>${year(t)} results</h2><span class="muted"><span id="timer">${mmss(elapsed())}</span></span></div>
@@ -314,10 +339,10 @@ function resultScreen() {
     <p>${sign(dP)} this year. Bot pace for ${n}: ${f2(parP)} (${h.P >= parP ? '<span class="up">you are ahead</span>' : '<span class="down">you are behind</span>'}).</p>
     <h3>Where it came from</h3><div class="parts">${parts.map(([l, v]) => partRow(l, v, scale)).join('')}</div>
     <p><small>Compute ${f1(h.compute)} (weakest: ${h.weakest}). Adoption ${pct(h.Adopt)}. Talent ${f1(h.Talent)}. Innovation ${f1(h.Innov)}.</small></p>
-    ${shock}${warns.map(([k, txt]) => `<div class="alert ${k === 'ok' ? '' : k}">${txt}</div>`).join('') || '<p class="muted">No warnings.</p>'}
+    ${worldLine}${crisisHits}${shock}${warns.map(([k, txt]) => `<div class="alert ${k === 'ok' ? '' : k}">${txt}</div>`).join('') || (crisisHits || shock ? '' : '<p class="muted">No warnings.</p>')}
   </div>
   ${paper(n)}
-  ${last ? '' : `<div class="card"><h3>Looking ahead to ${year(t + 1)}</h3>${gauge(worldPressure(A.game))}${shockLines(n)}</div>`}
+  ${last ? '' : `<div class="card"><h3>Looking ahead to ${year(t + 1)}</h3>${nextWorld}${gauge(worldPressure(A.game))}${meterRow(n)}${shockLines(n, true)}</div>`}
   <div class="card"><h3>World this year</h3>${worldMap({ mode: 'change' })}<h3>League</h3><table><tr><th>Country</th><th>Prosperity</th><th>Change</th><th>vs bot pace</th></tr>
     ${COUNTRIES.map((c) => { const hh = A.game.hist[c]; const d2 = hh[t].P - hh[t - 1].P; return `<tr class="${A.game.seats[c] === 'human' ? 'me' : ''}"><td>${name(c)} <small>${A.game.seats[c] === 'human' ? 'player' : 'bot'}</small></td><td>${f2(hh[t].P)}</td><td class="${d2 >= 0 ? 'up' : 'down'}">${sign(d2)}</td><td>${sign(hh[t].P - A.par.path[c][t])}</td></tr>`; }).join('')}</table>
     ${Object.keys(A.botLines).length ? `<details style="margin-top:12px"><summary>What the bots did (${Object.keys(A.botLines).length})</summary>${Object.values(A.botLines).map((l) => `<p><small>${l}</small></p>`).join('')}</details>` : ''}</div>
@@ -432,7 +457,7 @@ document.addEventListener('click', (ev) => {
   else if (act === 'sameAsLast') {
     const n = A.queue[0], d = A.drafts[n], last = A.game.log.at(-1)?.countries[n]?.decision;
     const total = last ? last.spend.reduce((x, y) => x + y, 0) : 0;
-    if (total > 0) { const bud = Math.max(0, previewBudget(A.game, n, d).budget); d.spend = last.spend.map((x) => Math.round((x / total) * bud * 20) / 20); }
+    if (total > 0) { const bud = Math.max(0, previewBudget(A.game, n, d).budget); d.spend = last.spend.map((x) => Math.floor((x / total) * bud * 20) / 20); }
     render();
   }
   else if (act === 'submit') { submit(A.queue[0]); window.scrollTo(0, 0); }

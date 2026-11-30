@@ -2,13 +2,15 @@
 // v3.0 (three countries) matched design/v3-resolver/model2.py to 1e-9. From v3.1 this file is the source of truth.
 // v3.1 changes: seven countries (US and China bot-only), chips are a buildable link, events can move
 // energy security (H) and world energy supply (Supply).
-import { COUNTRIES, BOT_ONLY, BUCKETS, LINKS, TURNS, C, G, DECK, SHOCKS, VARS, SCENARIOS } from './data.js?v=2';
+import { COUNTRIES, BOT_ONLY, BUCKETS, LINKS, TURNS, C, G, DECK, SHOCKS, VARS, SCENARIOS } from './data.js?v=3';
+import { WORLD, CRISES, CRISIS_FROM, meters, waterCostMult, worldEvent } from './world.js?v=3';
 
 const clamp = (x, lo, hi) => Math.min(hi, Math.max(lo, x));
 const sum = (a) => a.reduce((x, y) => x + y, 0);
 const argminFirst = (a) => { let i = 0; for (let j = 1; j < a.length; j++) if (a[j] < a[i]) i = j; return i; };
 const zeroEffects = () => Object.fromEntries(VARS.map((v) => [v, 0]));
 
+export const VERSION = 'v3.2';
 export const frontier = (t) => G.F0 + G.Fstep * (t - 1);
 
 export function outcomes(n, s, t, interest) {
@@ -49,7 +51,7 @@ function metric(name, s, interest) {
 export function newGame({ scenario = 'calm', seats = { India: 'human' } } = {}) {
   seats = Object.fromEntries(COUNTRIES.map((n) => [n, seats[n] === 'human' && !BOT_ONLY.includes(n) ? 'human' : 'bot']));
   const rowMult = (SCENARIOS[scenario] || SCENARIOS.calm).rowMult;
-  const state = { version: 'v3.1', scenario, rowMult, turn: 1, seats: { ...seats }, supplyBonus: 0,
+  const state = { version: VERSION, scenario, rowMult, turn: 1, seats: { ...seats }, supplyBonus: 0, cool: {},
     choices: {}, st: {}, hist: {}, rec: {}, boostAdded: {}, log: [] };
   for (const n of COUNTRIES) {
     const k = C[n];
@@ -61,6 +63,7 @@ export function newGame({ scenario = 'calm', seats = { India: 'human' } } = {}) 
     state.rec[n] = { demand: [G.aiEnergy * k.E * s.Adopt], Etal: [], Ehedge: [0, 0], stress: [0, 0], compute: [o.compute] };
     state.boostAdded[n] = [];
     state.choices[n] = [];
+    state.cool[n] = { energy: 0, water: 0, cyber: 0 };
   }
   return state;
 }
@@ -87,6 +90,13 @@ export function previewBudget(state, n, { event, borrow = 0, target = 'None' }) 
   }
   if (t === G.taiwanTurn) e.Chip += G.taiwanSize * Math.min(1, s.Innov / 30);
   const Gp = worldPressure(state, t);
+  // The world event hits every country, scaled by its exposure at the start of the year.
+  const worldFx = WORLD[t] ? WORLD[t].effects({ n, s, Gp }) : [];
+  for (const [v2, size] of worldFx) e[v2] += size;
+  // Crisis meters: full at the start of the year means the crisis hits this year (not twice in a row).
+  const m = crisisMeters(state, n, t);
+  const crises = t < CRISIS_FROM ? [] : Object.keys(CRISES).filter((c) => m[c] >= 1 && t > (state.cool?.[n]?.[c] ?? 0));
+  for (const c of crises) for (const [v2, size] of CRISES[c].effects) e[v2] += size;
   const rate = s.Rate + e.Rate;
   const debt = s.Debt + borrow;
   const interest = debt * rate;
@@ -100,7 +110,14 @@ export function previewBudget(state, n, { event, borrow = 0, target = 'None' }) 
   const flight = t >= G.flightFrom && rec.compute.at(-1) < G.flightThr ? G.flightMult : 1;
   const pv = (1 - k.d) * k.N * conf * flight;
   return { e, hit, shock: sh ? sh[0] : '', Gp, rate, debt, interest, fuel, crisis, rev, conf, inc, base, budget, flight, pv,
-    eventCash: e.Cash };
+    eventCash: e.Cash, world: worldEvent(t, Gp), worldFx, meters: m, crises };
+}
+
+// Crisis meters for a country at the start of year t (what the player sees while deciding).
+export function crisisMeters(state, n, t = state.turn) {
+  const rec = state.rec[n];
+  return meters({ n, s: state.st[n], Gp: worldPressure(state, t), t, stress: rec.stress.at(-1), crisisThr: G.crisisThr,
+    pendingH: G.hedgeCoef * (rec.Ehedge.at(-1) + rec.Ehedge.at(-2)) });
 }
 
 export function shockWarning(n, t) {
@@ -141,7 +158,7 @@ export function resolveTurn(prev, decisions) {
     const links = [s.Power + e.Power - erosion + G.hedgePower * (H - s.H), s.Grid + e.Grid, s.Water + e.Water, s.DC + e.DC,
       s.Chip + e.Chip];
     const wi = argminFirst(links);
-    const costs = [k.cost[0] * M, k.cost[1] * M, k.cost[2], k.cost[3], k.cost[4]];
+    const costs = [k.cost[0] * M, k.cost[1] * M, k.cost[2] * waterCostMult(t), k.cost[3], k.cost[4]];
     // Chips can only be bought up to the yearly export-licence quota (chipCap). Money left over
     // spills to the next weakest physical link.
     let money = E[0], powerBuild = 0, chipBought = 0;
@@ -176,11 +193,13 @@ export function resolveTurn(prev, decisions) {
     const o = outcomes(n, s2, t, q.interest);
     Object.assign(o, { budget: q.budget, fuel: q.fuel, crisis: q.crisis, flight: q.flight, hit: q.hit, shock: q.shock,
       G: Gp, M, leak, weakest: LINKS[argminFirst(links)], built: LINKS[wi], spent: q.spent,
+      world: q.world, worldFx: q.worldFx, meters: q.meters, crises: q.crises,
       scale: q.scale, E, pv: q.pv, borrow: q.borrow, target: q.target });
     state.hist[n].push(o);
     rec.demand.push(G.aiEnergy * k.E * adopt + G.buildDemand * powerBuild + G.hedgeDemand * E[5]);
     state.supplyBonus = (state.supplyBonus || 0) + e.Supply;
     rec.stress.push((q.interest + Math.max(0, q.fuel)) / (k.d * k.N));
+    for (const c of q.crises) state.cool[n][c] = t + 1;
     rec.compute.push(compute);
     report.countries[n] = { decision: { event: decisions[n].event, borrow: q.borrow, target: q.target, spend: q.spend },
       stress: rec.stress.at(-1) };

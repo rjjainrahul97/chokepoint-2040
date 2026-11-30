@@ -27,7 +27,22 @@ A 9-year game, for any playable country, shows all of these, each changing numbe
 
 ## Build steps (one session each, in this order)
 
-### Step 1. World events calendar plus crisis meters (biggest gap)
+### Step 1. World events calendar plus crisis meters (biggest gap): DONE 30 Nov 2026
+- **Built:**
+  - v3/world.js holds the nine-event calendar, the three crisis meters (energy, water, cyber) plus the debt meter, and per-country weak spots.
+  - Crises cannot hit in years 1 and 2, and the same crisis never hits two years running.
+  - Bots act on meters at 70% (India's bot waits until 85%).
+  - The page shows the world event card, a meter heatmap with fix hints and next year's world event. The paper leads with the world story, and crisis headlines appear for any country.
+- **Neglect and defence pairs** (tests/v3-world.test.mjs):
+
+| Country | Neglect triggers | Avoided by |
+|---|---|---|
+| India (race) | energy crisis | energy security |
+| UAE | cyber crisis | R&D bets |
+| EU (race) | energy crisis | energy security |
+| Indonesia | water crisis | infrastructure |
+| Australia | cyber crisis | R&D bets |
+
 - **What:** v3/world.js holds a fixed calendar, one global event a year, gated by conditions. The game stays deterministic.
 - **The calendar:**
   - 2027: AI agent wave

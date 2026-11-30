@@ -14,4 +14,4 @@ Current playability release: CHOKEPOINT 2035 v2.0, 18 turns. Read docs/PRODUCT_R
 
 Next design direction (29 Nov 2026): read [docs/V3_TURN_RESOLVER.md](docs/V3_TURN_RESOLVER.md). A separate playtest build lives in v3/ (engine, rule-based bots, page) and is served at /v3/. It does not touch src/ or the main game's saves. From v3.1 the browser engine (v3/engine.js) is the source of truth; design/v3-resolver/model2.py records the three-country v3.0 rules. Calibrate with tools/v3-bot-sweep.mjs and keep tests/v3-*.test.mjs passing. Its thesis supersedes the older plan where they conflict. Merge v3 rules into the main game only after the human playtest passes.
 
-Next build (29 Nov 2026): docs/V3_2_PLAN.md. World events calendar, crisis meters, research tracks and breakthroughs, pacts, and speed work, in that order, one step per session.
+Next build: docs/V3_2_PLAN.md, one step per session. Step 1 (world events calendar and crisis meters, v3/world.js) is done (30 Nov 2026). Next is Step 2 (research tracks and breakthroughs), then pacts, then speed work.

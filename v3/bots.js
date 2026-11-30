@@ -1,8 +1,8 @@
 // Rule-based bots for CHOKEPOINT v3. Deterministic: same state, same decision.
 // Each bot has a persona: what the country says it will do versus what it actually does.
 // Rules read only what a human player can see on screen (state, budget preview, next year's warning, world pressure).
-import { BUCKETS, C, DECK, LINKS, LINK_KEYS } from './data.js?v=2';
-import { previewBudget, shockWarning, worldPressure, frontier } from './engine.js?v=2';
+import { BUCKETS, C, DECK, LINKS, LINK_KEYS } from './data.js?v=3';
+import { previewBudget, shockWarning, worldPressure, frontier, crisisMeters } from './engine.js?v=3';
 
 export const PERSONA = {
   India: { target: 'Adoption', base: [0.35, 0.15, 0.25, 0.25, 0, 0],
@@ -73,6 +73,11 @@ export function botDecision(state, n) {
     if (failing && warn.metric === 'H') { w[5] += 0.4; why.push(`bought energy security against the ${warn.name.toLowerCase()} warning`); }
     if (failing && warn.metric === 'Adopt') { w[3] += 0.3; why.push(`pushed adoption against the ${warn.name.toLowerCase()} warning`); }
   }
+  // Crisis meters: bots act once a meter looks dangerous. India's short-termist bot waits longer.
+  const m = crisisMeters(state, n, t), alarm = n === 'India' ? 0.85 : 0.7;
+  if (m.energy >= alarm) { w[5] += 0.35; why.push(`bought energy security: blackout risk at ${Math.round(m.energy * 100)}%`); }
+  if (m.water >= alarm) { w[0] += 0.3; why.push(`built infrastructure: water unrest risk at ${Math.round(m.water * 100)}%`); }
+  if (m.cyber >= alarm) { w[1] += 0.3; why.push(`funded research: cyber risk at ${Math.round(m.cyber * 100)}%`); }
   const Gp = worldPressure(state, t);
   if (Gp > 1.1 && k.importDep > 0.05) { w[5] += 0.25 * Math.min(2, Gp); why.push(`bought energy security because world energy pressure is ${Gp.toFixed(2)}`); }
   if ((n === 'US' || n === 'China') && Gp > 1.3) { w[5] += 0.3; why.push('locked in energy as the world scrambles for it'); }
