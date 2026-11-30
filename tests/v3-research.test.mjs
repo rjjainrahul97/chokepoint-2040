@@ -1,10 +1,10 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { newGame, resolveTurn, previewBudget, runPlans, plan, crisisMeters } from '../v3/engine.js?v=5';
-import { botDecision } from '../v3/bots.js?v=5';
-import { COUNTRIES } from '../v3/data.js?v=5';
-import { BREAKTHROUGHS, BT, COPY, CODEV, ROUTE, ROYALTY_YEARS, landing, ownerOf } from '../v3/research.js?v=5';
-import { routeOf } from '../v3/pacts.js?v=5';
+import { newGame, resolveTurn, previewBudget, runPlans, plan, crisisMeters } from '../v3/engine.js?v=6';
+import { botDecision } from '../v3/bots.js?v=6';
+import { COUNTRIES } from '../v3/data.js?v=6';
+import { BREAKTHROUGHS, BT, COPY, CODEV, ROUTE, ROYALTY_YEARS, landing, ownerOf } from '../v3/research.js?v=6';
+import { routeOf } from '../v3/pacts.js?v=6';
 
 // who sits in a human seat and plays the bot's moves with an override (for example a research track).
 function play(scenario, who, override) {

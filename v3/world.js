@@ -2,7 +2,7 @@
 // Cyber-defence holders (Shield, from the research layer) take smaller cyber hits.
 // Pure data and functions; the engine calls them while building each country's effects for the turn.
 // Timings follow docs/V3_BREAKTHROUGHS.md. Sizes are design judgement [ASM], calibrated with tools/v3-bot-sweep.mjs.
-import { C } from './data.js?v=5';
+import { C } from './data.js?v=6';
 
 const add = (list, k, v) => { if (Math.abs(v) > 1e-9) list.push([k, v]); };
 const compute = (s) => Math.min(s.Power, s.Grid, s.Water, s.DC, s.Chip);

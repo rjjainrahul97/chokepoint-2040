@@ -5,10 +5,10 @@
 // v3.2: a world event every year and crisis meters (world.js); research tracks and breakthroughs (research.js);
 // pacts (pacts.js). Everything a country can be charged this year is known at the start of the year, so the
 // budget preview still equals the resolved budget.
-import { COUNTRIES, BOT_ONLY, BUCKETS, LINKS, TURNS, C, G, DECK, SHOCKS, VARS, SCENARIOS } from './data.js?v=5';
-import { WORLD, CRISES, CRISIS_FROM, meters, worldEvent } from './world.js?v=5';
-import { TRACKS, BT, landing, ownerOf, responseEffects, KIND_FACTOR, COPY, CODEV, ROYALTY_YEARS, SCALE_YEARS, ROUTE } from './research.js?v=5';
-import { BREAK, pactEffects, routeOf, offersFor, proposable, accepts, makePact, counterpart, activePacts, PACTS } from './pacts.js?v=5';
+import { COUNTRIES, BOT_ONLY, BUCKETS, LINKS, TURNS, C, G, DECK, SHOCKS, VARS, SCENARIOS } from './data.js?v=6';
+import { WORLD, CRISES, CRISIS_FROM, meters, worldEvent } from './world.js?v=6';
+import { TRACKS, BT, landing, ownerOf, responseEffects, KIND_FACTOR, COPY, CODEV, ROYALTY_YEARS, SCALE_YEARS, ROUTE } from './research.js?v=6';
+import { BREAK, pactEffects, routeOf, offersFor, proposable, accepts, makePact, counterpart, activePacts, PACTS } from './pacts.js?v=6';
 
 const clamp = (x, lo, hi) => Math.min(hi, Math.max(lo, x));
 const sum = (a) => a.reduce((x, y) => x + y, 0);

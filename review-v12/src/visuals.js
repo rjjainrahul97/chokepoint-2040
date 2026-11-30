@@ -1,7 +1,7 @@
 /* Visual components. Each returns an HTML/SVG string; none changes game state. No libraries. */
 import {COUNTRIES,GOODS,takeTurn,player,metrics,progressScore,supply,round,halfLabel,committedOutlook} from './engine.js?v=4.5';
 import {METRIC} from './story.js?v=5.1';
-import {MAP} from './map-data.js?v=1';
+import {MAP} from './map-data.js?v=2';
 const esc=x=>String(x).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const KEYS=['prosperity','autonomy','mandate','value'];
 const r1=x=>Math.round(x*10)/10;

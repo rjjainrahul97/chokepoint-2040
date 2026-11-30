@@ -1,3 +1,28 @@
+# Map fix: India's official boundary on every route (30 Nov 2026)
+
+Build ID: CP-MAP-IND-20261130
+Status: LIVE on /, /v3/, /legacy-2040/, /review-2035/, /review-v12/, /review-v13/. No game rules changed.
+
+[SRC] Why: a tester pointed out that the world map showed India without Gilgit-Baltistan, PoK and Aksai Chin. The map came from Natural Earth's default (de facto) boundaries. In India, publishing a map of India that does not conform to Survey of India maps is punishable with up to six months' imprisonment, a fine, or both (Criminal Law Amendment Act 1961, s.2(2)).
+
+[SRC] What changed:
+- tools/make-map.mjs now builds from Natural Earth 10m countries, India point of view (public domain).
+  - That data places Jammu and Kashmir and Ladakh in full (including Gilgit-Baltistan, PoK and Aksai Chin) and Arunachal Pradesh inside India.
+  - It is simplified to about the old size (58 KB) and fitted to the old projection, so every label, crop and arc stays put (India's label moved 1 px).
+- The same src/map-data.js is copied to all five map copies. Cache versions bumped: map v=2; v3 modules v=6.
+- tests/map-india.test.mjs:
+  - checks that Gilgit, Muzaffarabad, Aksai Chin, Leh, Itanagar and Delhi fall inside India and outside China on the drawn map (the old map fails this check)
+  - checks that all five copies are identical
+- CLAUDE.md and AGENTS.md carry the rule so no agent regenerates from default boundaries.
+
+[SRC] Tests: npm test passed; the v3 Chrome check passed; all six routes load with no page errors.
+
+[GAP] Natural Earth's India view is a faithful small-scale rendering of India's claim, not a Survey of India-certified outline. Around the Shaksgam valley (Trans-Karakoram Tract) it gives part of the tract to China; at game scale that is about a pixel. Not legal advice.
+
+Rollback: revert this commit (not advised: it restores the non-conforming map).
+
+---
+
 # CHOKEPOINT v3.2 Step 4, part 1: clarity visuals and speed folds (separate route)
 
 Build ID: CP-V3.2-S4A-20261130

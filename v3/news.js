@@ -2,9 +2,9 @@
 // Deterministic: the same game always prints the same paper. Satire hits every country.
 // Style guide (from Rahul's ratings, 29 Nov 2026): one line, specific, a twist at the end.
 // What landed: hypocrisy reversals, literal-minded geography, bureaucratic euphemism. What did not: plain cheering.
-import { COUNTRIES, DECK, START_YEAR } from './data.js?v=5';
-import { BT } from './research.js?v=5';
-import { PACTS } from './pacts.js?v=5';
+import { COUNTRIES, DECK, START_YEAR } from './data.js?v=6';
+import { BT } from './research.js?v=6';
+import { PACTS } from './pacts.js?v=6';
 
 export const OUTLETS = {
   bugle: { name: 'Bharat Bugle', city: 'Delhi', home: 'India' },

@@ -1,13 +1,13 @@
 // CHOKEPOINT v3 playtest UI. One event and one budget a year, 9 years, bots fill empty seats.
-import { COUNTRIES, PLAYABLE, BOT_ONLY, BUCKETS, TURNS, START_YEAR, C, G, DECK, SCENARIOS, PROFILE, BUCKET_HELP } from './data.js?v=5';
-import { frontPage, fmtEffects } from './news.js?v=5';
-import { WORLD, CRISES, CRISIS_FROM } from './world.js?v=5';
-import { MAP } from '../src/map-data.js?v=1';
+import { COUNTRIES, PLAYABLE, BOT_ONLY, BUCKETS, TURNS, START_YEAR, C, G, DECK, SCENARIOS, PROFILE, BUCKET_HELP } from './data.js?v=6';
+import { frontPage, fmtEffects } from './news.js?v=6';
+import { WORLD, CRISES, CRISIS_FROM } from './world.js?v=6';
+import { MAP } from '../src/map-data.js?v=2';
 import { newGame, resolveTurn, previewBudget, shockWarning, worldPressure, scoreOf, frontier, isOver, crisisMeters, VERSION,
-  offersOf, proposable, answerTo, RESPONSE_KINDS, explainChange, DRIVERS } from './engine.js?v=5';
-import { botDecision, botLine } from './bots.js?v=5';
-import { TRACKS, TRACK_HELP, BREAKTHROUGHS, BT, RESPONSES, landing, ownerOf, outlook, responseEffects, responseText, ROUTE } from './research.js?v=5';
-import { PACTS, BREAK, PARTNER, activePacts, counterpart } from './pacts.js?v=5';
+  offersOf, proposable, answerTo, RESPONSE_KINDS, explainChange, DRIVERS } from './engine.js?v=6';
+import { botDecision, botLine } from './bots.js?v=6';
+import { TRACKS, TRACK_HELP, BREAKTHROUGHS, BT, RESPONSES, landing, ownerOf, outlook, responseEffects, responseText, ROUTE } from './research.js?v=6';
+import { PACTS, BREAK, PARTNER, activePacts, counterpart } from './pacts.js?v=6';
 
 const SAVE = 'chokepoint_v3_save', RUNS = 'chokepoint_v3_runs';
 const COLOR = { India: '#e9ba7c', UAE: '#8ccfb5', EU: '#9db4ff', Indonesia: '#f29e8e', Australia: '#d7c56b', US: '#8cbcca', China: '#c99ad6', Japan: '#f3f3f3' };
