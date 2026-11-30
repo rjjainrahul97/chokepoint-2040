@@ -5,10 +5,10 @@
 // v3.2: a world event every year and crisis meters (world.js); research tracks and breakthroughs (research.js);
 // pacts (pacts.js). Everything a country can be charged this year is known at the start of the year, so the
 // budget preview still equals the resolved budget.
-import { COUNTRIES, BOT_ONLY, BUCKETS, LINKS, TURNS, C, G, DECK, SHOCKS, VARS, SCENARIOS } from './data.js?v=4';
-import { WORLD, CRISES, CRISIS_FROM, meters, worldEvent } from './world.js?v=4';
-import { TRACKS, BT, landing, ownerOf, responseEffects, KIND_FACTOR, COPY, CODEV, ROYALTY_YEARS, SCALE_YEARS, ROUTE } from './research.js?v=4';
-import { BREAK, pactEffects, routeOf, offersFor, proposable, accepts, makePact, counterpart, activePacts, PACTS } from './pacts.js?v=4';
+import { COUNTRIES, BOT_ONLY, BUCKETS, LINKS, TURNS, C, G, DECK, SHOCKS, VARS, SCENARIOS } from './data.js?v=5';
+import { WORLD, CRISES, CRISIS_FROM, meters, worldEvent } from './world.js?v=5';
+import { TRACKS, BT, landing, ownerOf, responseEffects, KIND_FACTOR, COPY, CODEV, ROYALTY_YEARS, SCALE_YEARS, ROUTE } from './research.js?v=5';
+import { BREAK, pactEffects, routeOf, offersFor, proposable, accepts, makePact, counterpart, activePacts, PACTS } from './pacts.js?v=5';
 
 const clamp = (x, lo, hi) => Math.min(hi, Math.max(lo, x));
 const sum = (a) => a.reduce((x, y) => x + y, 0);
@@ -35,6 +35,28 @@ export function outcomes(n, s, t, interest) {
   return { P, VC: vc, Cap: cap, RentOut: rentOut, LabRent: labRent, HostRent: host, Own: own, Res: res, F,
     Lab: s.Lab, Adopt: s.Adopt, Talent: s.Talent, Innov: s.Innov, compute, interest, Chip: s.Chip, Conf: s.Conf,
     Power: s.Power, Grid: s.Grid, Water: s.Water, DC: s.DC, Debt: s.Debt, H: s.H };
+}
+
+// Exact split of a change in prosperity between two years into its five drivers: the physical links (compute),
+// adoption, innovation, the frontier lab and time (the frontier moving on). Shapley values, so the parts always
+// add up to the change. a and b are history records; ta and tb their turn numbers.
+export const DRIVERS = ['links', 'Adopt', 'Innov', 'Lab', 'time'];
+export function explainChange(n, a, b, ta, tb) {
+  const P = (mask) => {
+    const L = mask & 1 ? b : a;
+    const s = { Power: L.Power, Grid: L.Grid, Water: L.Water, DC: L.DC, Chip: L.Chip,
+      Adopt: (mask & 2 ? b : a).Adopt, Innov: (mask & 4 ? b : a).Innov, Lab: (mask & 8 ? b : a).Lab };
+    return outcomes(n, s, mask & 16 ? tb : ta, 0).P;
+  };
+  const vals = Array.from({ length: 32 }, (_, m) => P(m));
+  const fact = [1, 1, 2, 6, 24, 120], bits = (m) => m.toString(2).replace(/0/g, '').length;
+  const out = {};
+  DRIVERS.forEach((d, i) => {
+    let v = 0;
+    for (let m = 0; m < 32; m++) if (!(m & (1 << i))) v += (fact[bits(m)] * fact[4 - bits(m)] / fact[5]) * (vals[m | (1 << i)] - vals[m]);
+    out[d] = v;
+  });
+  return out;
 }
 
 export function eventEffects(state, n, t, choice) {

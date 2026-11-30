@@ -1,3 +1,34 @@
+# CHOKEPOINT v3.2 Step 4, part 1: clarity visuals and speed folds (separate route)
+
+Build ID: CP-V3.2-S4A-20261130
+Status: LIVE PLAYTEST ROUTE at /v3/. Game rules unchanged (version v3.2.3, saves compatible). Main 2035 game unchanged.
+
+[SRC] What changed (Rahul chose bundle A):
+- **Weakest-link chain** (turn and result screens): five links, thicker when stronger. The weakest one glows with a crack. On results, each link shows what was built, and last year's weak link snaps whole once fixed.
+- **"Why prosperity moved" flow chart** (results): money by line feeds five driver boxes (compute, adoption, innovation, frontier lab, the frontier moving on), and bands into prosperity show each driver's share.
+  - `explainChange` in v3/engine.js splits the change exactly (Shapley values over the five inputs of the prosperity formula), so the parts always add up.
+  - The facilitator's swing panel now names the top driver.
+- **Ghost bars on crisis meters:**
+  - Turn screen: next year's meter if you keep this plan, assuming players who have not moved yet play as bots. It refreshes when you release a slider. A crisis projected for next year raises an alert.
+  - Results: where each meter was.
+- **League:** ranked against bot pace, with movement arrows. Rows slide to their new rank, and the result card shows a rank badge. Final scores count up.
+- **Speed:**
+  - From 2029, explanations fold away; a Help button brings them back.
+  - Breakthrough and pact results show a summary with the details folded.
+  - Measured at 390x844 over a 9-year game: turn screen 3,101 px on average, down from 3,485 (11%). Results about 3,170 px against 3,285 before.
+- Animations are CSS and SVG, under 800 ms, never block a tap, and switch off under reduce-motion. Cache version bumped to v=5.
+
+[SRC] Tests: npm test, 75 passed. The new test checks that the flow split sums exactly for every country and year in both worlds. tools/v3-browser-check.mjs passed in Chrome at 390x844:
+- chain, flow, ranked league and ghost bars present every year
+- 32 of 32 ghost forecasts matched the next year's real meter
+- the pass-and-play game ran with reduced motion
+
+[GAP] Human time and comprehension are unmeasured. Recalibration and the 3-player playtest are still open. The flow chart labels can crowd when five money lines are small; watch in play.
+
+Rollback: revert this commit. Steps 2 and 3 are the previous v3 commit (c13a0b9).
+
+---
+
 # CHOKEPOINT v3.2 Steps 2 and 3: breakthroughs and pacts (separate route)
 
 Build ID: CP-V3.2-S23-20261130

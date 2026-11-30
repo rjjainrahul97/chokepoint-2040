@@ -41,6 +41,7 @@ The existing game at the root URL is unchanged. v3 is a separate playtest build 
 5. Before you open the "Facilitator: three biggest swings" panel, ask each player why their prosperity moved in their best and worst years. Then reveal the panel and compare.
 
 ## What to watch in v3.2
+- Do players use the "Why prosperity moved" chart to explain their swings? That is the pass test.
 - Do players notice the breakthrough choice and understand license, copy, co-develop and skip?
 - Does anyone aim R&D at a track on purpose to own a breakthrough?
 - Do players read pact offers, and does anyone propose or break one?
@@ -79,5 +80,5 @@ Code: `v3/bots.js`. Calibration: `node tools/v3-bot-sweep.mjs`.
 - No online multiplayer. Each phone plays its own world; pass-and-play shares one.
 - Balance is a first pass. In Calm, every playable country has a real-hand plan that beats its par by more than 20, and a frontier-lab push does worse than that plan (tests/v3-bots.test.mjs). Pars in Calm after Steps 2 and 3: India 206, UAE 425, EU 222, Indonesia 207, Australia 155. Scores compare growth, so compare each player with their own par, not with each other.
 - Bots now use breakthroughs and pacts well enough that all-bot games have no crises; crises come from a player's own neglect.
-- Turns take longer than the 12-minute target until the Step 4 speed work.
+- Turns may still take longer than the 12-minute target; explanations fold away from 2029 to help.
 - The numbers are designed and partly sourced, not a forecast.

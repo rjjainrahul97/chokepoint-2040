@@ -1,13 +1,13 @@
 // CHOKEPOINT v3 playtest UI. One event and one budget a year, 9 years, bots fill empty seats.
-import { COUNTRIES, PLAYABLE, BOT_ONLY, BUCKETS, TURNS, START_YEAR, C, G, DECK, SCENARIOS, PROFILE, BUCKET_HELP } from './data.js?v=4';
-import { frontPage, fmtEffects } from './news.js?v=4';
-import { WORLD, CRISES, CRISIS_FROM } from './world.js?v=4';
+import { COUNTRIES, PLAYABLE, BOT_ONLY, BUCKETS, TURNS, START_YEAR, C, G, DECK, SCENARIOS, PROFILE, BUCKET_HELP } from './data.js?v=5';
+import { frontPage, fmtEffects } from './news.js?v=5';
+import { WORLD, CRISES, CRISIS_FROM } from './world.js?v=5';
 import { MAP } from '../src/map-data.js?v=1';
 import { newGame, resolveTurn, previewBudget, shockWarning, worldPressure, scoreOf, frontier, isOver, crisisMeters, VERSION,
-  offersOf, proposable, answerTo, RESPONSE_KINDS } from './engine.js?v=4';
-import { botDecision, botLine } from './bots.js?v=4';
-import { TRACKS, TRACK_HELP, BREAKTHROUGHS, BT, RESPONSES, landing, ownerOf, outlook, responseEffects, responseText, ROUTE } from './research.js?v=4';
-import { PACTS, BREAK, PARTNER, activePacts, counterpart } from './pacts.js?v=4';
+  offersOf, proposable, answerTo, RESPONSE_KINDS, explainChange, DRIVERS } from './engine.js?v=5';
+import { botDecision, botLine } from './bots.js?v=5';
+import { TRACKS, TRACK_HELP, BREAKTHROUGHS, BT, RESPONSES, landing, ownerOf, outlook, responseEffects, responseText, ROUTE } from './research.js?v=5';
+import { PACTS, BREAK, PARTNER, activePacts, counterpart } from './pacts.js?v=5';
 
 const SAVE = 'chokepoint_v3_save', RUNS = 'chokepoint_v3_runs';
 const COLOR = { India: '#e9ba7c', UAE: '#8ccfb5', EU: '#9db4ff', Indonesia: '#f29e8e', Australia: '#d7c56b', US: '#8cbcca', China: '#c99ad6', Japan: '#f3f3f3' };
@@ -31,6 +31,7 @@ const year = (t) => START_YEAR + t - 1;
 const name = (n) => (PROFILE[n] ? `${PROFILE[n].flag} ${n}` : n === PARTNER ? `\u{1F1EF}\u{1F1F5} ${n}` : n);
 const mmss = (ms) => { const s = Math.max(0, Math.round(ms / 1000)); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`; };
 const humans = () => COUNTRIES.filter((n) => A.game.seats[n] === 'human');
+const HELP_UNTIL = 3; // from this year, explanations fold away (tap Help to show them)
 const save = () => store.set(SAVE, A);
 const elapsed = () => (A.finishedAt || Date.now()) - A.startedAt;
 
@@ -95,19 +96,33 @@ function resolveYear() {
 }
 
 // ---------- shared pieces ----------
-function linkBars(s) {
-  const vals = [['Power', s.Power], ['Grid', s.Grid], ['Water', s.Water], ['Data centres', s.DC], ['Chips', s.Chip]];
-  const min = Math.min(...vals.map((v) => v[1]));
-  return `<div class="links">${vals.map(([label, v]) => `<div class="bar ${v === min ? 'weak' : ''}"><span>${label}</span>
-    <div class="track"><div class="fill" style="width:${Math.max(2, v * 10)}%"></div></div><span>${f1(v)}</span></div>`).join('')}</div>
-    <p><small>Compute = your weakest link: <b>${vals.find((v) => v[1] === min)[0]} ${f1(min)}</b>. Infrastructure money always builds the weakest link. Chips can only be bought up to your yearly licence quota (${C[A.queue?.[0] || A.viewer || 'India']?.chipCap ?? 1}).</small></p>`;
+// The weakest-link chain: five links, thicker when stronger. The weakest glows red with a crack; compute equals it.
+// With last year's values (prev), links show what was built and last year's weak link "snaps" whole once fixed.
+const LINK_LABELS = [['Power', 'Power'], ['Grid', 'Grid'], ['Water', 'Water'], ['DC', 'Data ctrs'], ['Chip', 'Chips']];
+function chain(n, s, prev = null) {
+  const vals = LINK_LABELS.map(([k]) => s[k]), min = Math.min(...vals), wi = vals.indexOf(min);
+  const pv = prev ? LINK_LABELS.map(([k]) => prev[k]) : null, pwi = pv ? pv.indexOf(Math.min(...pv)) : -1;
+  const W = 68, H = 38, step = 68, x0 = 8, y0 = 22;
+  const links = LINK_LABELS.map(([, label], i) => {
+    const v = vals[i], x = x0 + i * step, weak = i === wi, d = pv ? v - pv[i] : 0, fixed = pv && i === pwi && i !== wi && d > 0;
+    const tag = fixed ? 'fixed' : Math.abs(d) >= 0.05 ? sign(d, 1) : '';
+    return `<g class="link ${weak ? 'weak' : ''} ${fixed ? 'snap' : ''}">
+      <rect x="${x + 2}" y="${y0}" width="${W - 4}" height="${H}" rx="${H / 2}" stroke-width="${(2.5 + Math.min(10, v) * 0.55).toFixed(1)}"/>
+      ${weak ? `<path class="crack" d="M${x + 13},${y0 + 2} l5,8 l-5,6 l5,7 l-3,8"/>` : ''}
+      <text x="${x + W / 2}" y="${y0 + H / 2 + 5}" text-anchor="middle" class="lv">${f1(v)}</text>
+      <text x="${x + W / 2}" y="${y0 + H + 15}" text-anchor="middle" class="ll">${label}</text>
+      ${tag ? `<text x="${x + W / 2}" y="${y0 - 8}" text-anchor="middle" class="ld ${d >= 0 ? 'up' : 'down'}">${tag}</text>` : ''}</g>`;
+  }).join('');
+  return `<svg class="chain" viewBox="0 0 356 80" role="img" aria-label="Weakest link chain: ${LINK_LABELS.map(([, l], i) => `${l} ${f1(vals[i])}`).join(', ')}">${links}</svg>
+    <p><small>Compute <b>${f1(min)}</b>, held back by <b class="down">${LINK_LABELS[wi][1]}</b>.${pwi >= 0 && pwi !== wi && pv[pwi] < vals[pwi] ? ` Last year's weak link (${LINK_LABELS[pwi][1]}) is fixed.` : ''}</small>
+    <small class="help"> Infrastructure money always builds the weakest link. Chips can only be bought up to your yearly licence quota (${C[n].chipCap}).</small></p>`;
 }
 
 function gauge(Gp) {
   const pos = Math.min(100, Math.max(0, ((Gp - 0.5) / 1.5) * 100));
   const word = Gp < 1 ? 'plenty' : Gp < 1.3 ? 'tight' : 'scarce';
   return `<div class="gauge"><div class="needle" style="left:calc(${pos}% - 2px)"></div></div>
-    <p><small>World energy pressure <b>${f2(Gp)}</b> (${word}). Above 1, power and grid builds cost more and importers pay a fuel bill.</small></p>`;
+    <p><small>World energy pressure <b>${f2(Gp)}</b> (${word}).<span class="help"> Above 1, power and grid builds cost more and importers pay a fuel bill.</span></small></p>`;
 }
 
 function statGrid(n) {
@@ -199,16 +214,35 @@ function worldMap({ mode = 'roster', seats = setup.seats, arcs = [] } = {}) {
   </svg>${arcs.length ? `<p class="row">${[...new Set(arcs.map((p) => p.type))].map((ty) => `<small style="color:${PACT_COLOR[ty]}">\u2500 ${PACTS[ty].name}</small>`).join(' ')}</p>` : ''}`;
 }
 
-// Crisis meters as a heatmap row. A meter full at the start of a year means that crisis hits this year.
-function meterRow(n, t = A.game.turn) {
+// Crisis meters as a heatmap row. A meter full at the start of a year means that crisis hits that year.
+// A ghost bar shows a second reading: next year's meter if you keep this plan (turn screen) or where it was (results).
+const METER_CELLS = [['fiscal', 'Debt'], ['energy', 'Energy'], ['water', 'Water'], ['cyber', 'Cyber']];
+const tone = (v) => (v >= 1 ? 'm4' : v >= 0.75 ? 'm3' : v >= 0.5 ? 'm2' : 'm1');
+const barPct = (v) => Math.min(100, Math.max(0, (v / 1.25) * 100));
+function meterRow(n, t = A.game.turn, ghost = null) {
   const m = crisisMeters(A.game, n, t);
-  const cells = [['fiscal', 'Debt'], ['energy', 'Energy'], ['water', 'Water'], ['cyber', 'Cyber']];
-  const tone = (v) => (v >= 1 ? 'm4' : v >= 0.75 ? 'm3' : v >= 0.5 ? 'm2' : 'm1');
-  const hot = cells.filter(([k]) => k !== 'fiscal' && m[k] >= 0.75 && !(t <= (A.game.cool?.[n]?.[k] ?? 0)) && m[k] < 1);
-  const cooling = (k) => k !== 'fiscal' && t <= (A.game.cool?.[n]?.[k] ?? 0);
-  return `<div class="meters">${cells.map(([k, label]) => `<div class="meter-cell ${cooling(k) ? 'm-cool' : tone(m[k])}"><b>${Math.round(m[k] * 100)}%</b><small>${label}${cooling(k) ? ' · safe this year' : ''}</small></div>`).join('')}</div>
-    <p><small>Crisis meters. Energy, water or cyber at 100% at the start of a year means that crisis hits that year${t < CRISIS_FROM ? ` (none before ${year(CRISIS_FROM)})` : ''}. Debt above 100% two years running means austerity.</small></p>
-    ${hot.map(([k, label]) => `<div class="alert warn"><b>${label} risk ${Math.round(m[k] * 100)}%.</b> ${CRISES[k].name} if it reaches 100% by next year. Fix: ${CRISES[k].fix}.</div>`).join('')}`;
+  const cooling = (k, tt = t, cool = A.game.cool?.[n]) => k !== 'fiscal' && tt <= (cool?.[k] ?? 0);
+  const hot = METER_CELLS.filter(([k]) => k !== 'fiscal' && m[k] >= 0.75 && !cooling(k) && m[k] < 1);
+  const cell = ([k, label]) => {
+    const g = ghost?.m?.[k], gCool = ghost && cooling(k, ghost.t, ghost.cool);
+    const next = g === undefined ? '' : `<small class="mnext ${g >= 1 && !gCool ? 'danger' : ''}" data-ghost="${Math.round(g * 100)}">${ghost.word} ${gCool ? 'safe' : `${Math.round(g * 100)}%`}</small>`;
+    return `<div class="meter-cell ${cooling(k) ? 'm-cool' : tone(m[k])}" data-meter="${k}" data-now="${Math.round(m[k] * 100)}"><b>${Math.round(m[k] * 100)}%</b><small>${label}${cooling(k) ? ' · safe' : ''}</small>
+      <div class="mtrack"><i class="mline"></i>${g === undefined ? '' : `<div class="mghost ${tone(g)}" style="width:${barPct(g)}%"></div>`}<div class="mnow" style="width:${barPct(m[k])}%"></div></div>${next}</div>`;
+  };
+  const danger = ghost ? METER_CELLS.filter(([k]) => k !== 'fiscal' && ghost.m[k] >= 1 && !cooling(k, ghost.t, ghost.cool)) : [];
+  return `<div class="meters">${METER_CELLS.map(cell).join('')}</div>
+    <p><small class="help">Crisis meters. Energy, water or cyber at 100% (the white line) at the start of a year means that crisis hits that year${t < CRISIS_FROM ? ` (none before ${year(CRISIS_FROM)})` : ''}. Debt above 100% two years running means austerity. ${ghost ? (ghost.word === 'was:' ? 'The outline shows where each meter was this year.' : 'The outline shows next year if you keep this plan and others play as bots.') : ''}</small></p>
+    ${ghost && ghost.word !== 'was:' ? danger.map(([k, label]) => `<div class="alert bad"><b>${label} crisis next year on this plan.</b> Fix: ${CRISES[k].fix}.</div>`).join('') : hot.map(([k, label]) => `<div class="alert warn"><b>${label} risk ${Math.round(m[k] * 100)}%.</b> ${CRISES[k].name} if it reaches 100% by next year. Fix: ${CRISES[k].fix}.</div>`).join('')}`;
+}
+
+// Next year's meters if this player keeps the current draft and everyone not yet decided plays as their bot.
+function projectMeters(n, d) {
+  const t = A.game.turn;
+  if (t >= TURNS) return null;
+  const dec = {};
+  for (const c of COUNTRIES) dec[c] = c === n ? { ...d, event: d.event || botDecision(A.game, c).event, spend: d.spend.map(Number) } : A.pending[c] || botDecision(A.game, c);
+  const next = resolveTurn(A.game, dec);
+  return { m: crisisMeters(next, n, t + 1), t: t + 1, cool: next.cool[n], word: 'next:' };
 }
 
 function worldCard(n, q) {
@@ -285,9 +319,10 @@ function researchPicker(n, d) {
 function btResult(n, t) {
   const landed = Object.entries(A.game.bt || {}).filter(([, r]) => r.year === t);
   if (!landed.length) return '';
-  return `<div class="card"><h3>Breakthroughs in ${year(t)}</h3>${landed.map(([id, r]) => `<p class="world-event bt-event"><span>${BT[id].track} research · owner ${r.owner ? name(r.owner) : 'a global consortium'}</span><b>${BT[id].name}</b><small>${BT[id].text}</small></p>
-    <div class="resp">${COUNTRIES.map((c) => `<span class="k-${r.resp[c]} ${A.game.seats[c] === 'human' ? 'me' : ''}">${PROFILE[c].flag} ${KIND_LABEL[r.resp[c]]}</span>`).join('')}</div>`).join('')}
-    <p><small>Your research money and royalties this year: ${sign(A.game.hist[n][t].researchCash || 0)} (sales from what you hold scale at ${Math.round(ROUTE[A.game.hist[n][t].route || 'none'] * 100)}%: ${{ own: 'your own factories', China: 'Chinese factories', ally: 'Japanese factories', none: 'small batches, no factory partner' }[A.game.hist[n][t].route || 'none']}).</small></p></div>`;
+  const hh = A.game.hist[n][t];
+  return `<div class="card"><h3>Breakthroughs in ${year(t)}</h3>${landed.map(([id, r]) => `<p><b>${BT[id].name}</b>: owned by ${r.owner ? name(r.owner) : 'a global consortium'}. You <b>${KIND_LABEL[r.resp[n]].toLowerCase()}</b>${r.resp[n] === 'own' ? ' it' : ''}.</p>`).join('')}
+    <details><summary><small>Who got it how</small></summary>${landed.map(([id, r]) => `<p><small>${BT[id].name}</small></p><div class="resp">${COUNTRIES.map((c) => `<span class="k-${r.resp[c]} ${A.game.seats[c] === 'human' ? 'me' : ''}">${PROFILE[c].flag} ${KIND_LABEL[r.resp[c]]}</span>`).join('')}</div>`).join('')}
+    <p><small>Research money and royalties this year: ${sign(hh.researchCash || 0)}. Sales from what you hold scale at ${Math.round(ROUTE[hh.route || 'none'] * 100)}% (${{ own: 'your own factories', China: 'Chinese factories', ally: 'Japanese factories', none: 'small batches, no factory partner' }[hh.route || 'none']}).</small></p></details></div>`;
 }
 
 function dealsResult(n, t) {
@@ -301,8 +336,12 @@ function dealsResult(n, t) {
     if (x.kind === 'proposed') return `${name(x.by)} proposed the ${P} to ${x.to}; ${x.to}’s player decides next year.`;
     return `${name(x.by)} proposed the ${P}; ${x.why}.`;
   };
-  return `<div class="card"><h3>Pacts</h3>${deals.length ? deals.map((x) => `<p class="${x.by === n || x.host === n || x.member === n ? '' : 'muted'}"><small>${line(x)}</small></p>`).join('') : '<p class="muted"><small>No new pacts this year.</small></p>'}
-    ${running.length ? worldMap({ mode: 'roster', seats: A.game.seats, arcs: running }) + `<p><small>Lines: pacts running in ${year(t + 1)}.</small></p>` : ''}</div>`;
+  const mine = deals.filter((x) => x.by === n || x.host === n || x.member === n);
+  const yours = running.filter((p) => p.host === n || p.member === n).length;
+  return `<div class="card"><h3>Pacts</h3>${mine.length ? mine.map((x) => `<p><small>${line(x)}</small></p>`).join('') : ''}
+    <p><small>${deals.filter((x) => x.kind === 'signed').length} signed and ${deals.filter((x) => x.kind === 'broken').length} broken worldwide this year. You have ${yours} running in ${year(t + 1)}.</small></p>
+    <details><summary><small>All deals and the pact map</small></summary>${deals.filter((x) => !mine.includes(x)).map((x) => `<p class="muted"><small>${line(x)}</small></p>`).join('')}
+    ${running.length ? worldMap({ mode: 'roster', seats: A.game.seats, arcs: running }) + `<p><small>Lines: pacts running in ${year(t + 1)}.</small></p>` : ''}</details></div>`;
 }
 
 function aheadDeals(n) {
@@ -369,10 +408,10 @@ function turnScreen() {
   const spent = d.spend.reduce((x, y) => x + Number(y), 0);
   const max = Math.max(0.5, Math.ceil(Math.max(q.budget, spent) * 2) / 2);
   const lastHadLab = s.Lab;
-  return `<div class="row spread"><h2><img class="face" src="${portrait(n)}" alt=""> ${name(n)} · ${year(t)}</h2><span class="muted">Year ${t} of ${TURNS} · <span id="timer">${mmss(elapsed())}</span></span></div>
+  return `<div class="row spread"><h2><img class="face" src="${portrait(n)}" alt=""> ${name(n)} · ${year(t)}</h2><span class="muted">Year ${t} of ${TURNS} · <span id="timer">${mmss(elapsed())}</span>${t >= HELP_UNTIL ? ` <button class="small" data-act="help">${A.showHelp ? 'Less help' : 'Help'}</button>` : ''}</span></div>
   <p><small><b>Goal:</b> ${PROFILE[n].goal}</small></p>
-  <div class="card"><h3>Your hand now</h3>${linkBars(s)}${statGrid(n)}</div>
-  <div class="card"><h3>World, shocks and crises</h3>${worldCard(n, q)}${gauge(worldPressure(A.game))}${meterRow(n)}${shockLines(n)}</div>
+  <div class="card"><h3>Your hand now</h3>${chain(n, s)}${statGrid(n)}</div>
+  <div class="card"><h3>World, shocks and crises</h3>${worldCard(n, q)}${gauge(worldPressure(A.game))}<div id="meters-now">${meterRow(n, t, projectMeters(n, d))}</div>${shockLines(n)}</div>
   <div class="card"><h3>1. This year’s event</h3><p><b>${card[0]}</b></p>
     <button class="option ${d.event === 'A' ? 'on' : ''}" data-act="event" data-v="A"><b>A</b>${card[1]}</button>
     <button class="option ${d.event === 'B' ? 'on' : ''}" data-act="event" data-v="B"><b>B</b>${card[2]}</button></div>
@@ -384,9 +423,9 @@ function turnScreen() {
     ${d.prefilled ? '<p><small>Prefilled with last year’s split. Adjust as you like.</small></p>' : ''}
     ${BUCKETS.map((b, i) => `<div class="slider"><label for="s${i}">${b}</label><output id="o${i}">${f2(Number(d.spend[i]))}</output>
       <input id="s${i}" type="range" min="0" max="${max}" step="0.05" value="${d.spend[i]}" data-i="${i}">
-      <small>${BUCKET_HELP[i]}${i === 4 && lastHadLab < frontier(t) - 3 ? ' Your lab is far behind the frontier.' : ''}</small>${i === 1 ? researchPicker(n, d) : ''}</div>`).join('')}
+      <small class="help">${BUCKET_HELP[i]}</small>${i === 4 && lastHadLab < frontier(t) - 3 ? '<small class="down">Your lab is far behind the frontier.</small>' : ''}${i === 1 ? researchPicker(n, d) : ''}</div>`).join('')}
     <div class="meter" id="meter"><div style="width:0"></div></div><p id="meterText"><small></small></p>
-    <p><small>Private investors will also put in about <b>${f2(q.pv)}</b>${q.flight < 1 ? ' (cut by 30%: compute is too low)' : ''}, mostly into ${topPrivate(n, d.target)}.</small></p></div>
+    <p class="help"><small>Private investors will also put in about <b>${f2(q.pv)}</b>${q.flight < 1 ? ' (cut by 30%: compute is too low)' : ''}, mostly into ${topPrivate(n, d.target)}.</small></p></div>
   <details class="card" ${d.borrow || d.target !== 'None' ? 'open' : ''}><summary>4. Borrowing and steering private money (optional)</summary>
     <p>Borrow this year: <span class="seg">${[0, 1, 2, 3].map((b) => `<button data-act="borrow" data-v="${b}" class="${d.borrow === b ? 'on' : ''}">${b}</button>`).join('')}</span></p>
     <p><small>Borrowing adds to debt for good. Interest comes out of every future budget. Interest plus fuel above ${pct(G.crisisThr)} of your base budget for two years triggers austerity.</small></p>
@@ -432,6 +471,80 @@ function warningsFor(n, h, dec) {
   return w;
 }
 
+// Why prosperity moved: money (top) feeds the five drivers (boxes), and each driver's exact share of the change
+// (engine explainChange, so the parts add up) flows into prosperity (bottom). Band thickness encodes size.
+const DRIVER_INFO = {
+  links: { label: 'Compute', from: [0], sub: (p, h) => `${f1(p.compute)}→${f1(h.compute)}` },
+  Adopt: { label: 'Adoption', from: [3], sub: (p, h) => `${pct(p.Adopt)}→${pct(h.Adopt)}` },
+  Innov: { label: 'Innovation', from: [1, 2], sub: (p, h) => `${f1(p.Innov)}→${f1(h.Innov)}` },
+  Lab: { label: 'Frontier lab', from: [4], sub: (p, h) => `${f1(p.Lab)}→${f1(h.Lab)}` },
+  time: { label: 'Frontier', from: [], sub: () => 'moved on' },
+};
+const MONEY_SHORT = ['Infra', 'R&D', 'Talent', 'Adoption', 'Lab', 'Energy sec.'];
+const band = (x1a, x1b, y1, x2a, x2b, y2) => { const ym = (y1 + y2) / 2; return `M${x1a.toFixed(1)},${y1} C${x1a.toFixed(1)},${ym} ${x2a.toFixed(1)},${ym} ${x2a.toFixed(1)},${y2} L${x2b.toFixed(1)},${y2} C${x2b.toFixed(1)},${ym} ${x1b.toFixed(1)},${ym} ${x1b.toFixed(1)},${y1} Z`; };
+const signCls = (v) => (Math.abs(v) < 0.005 ? 'zero' : v > 0 ? 'pos' : 'neg');
+function flow(n, t) {
+  const h = A.game.hist[n][t], p = A.game.hist[n][t - 1], E = h.E || [];
+  const c = explainChange(n, p, h, t - 1, t), dP = h.P - p.P;
+  const mids = DRIVERS.filter((k) => Math.abs(c[k]) >= 0.005 || DRIVER_INFO[k].from.some((i) => (E[i] || 0) >= 0.05));
+  const money = [0, 3, 1, 2, 4].filter((i) => (E[i] || 0) >= 0.05 && mids.some((k) => DRIVER_INFO[k].from.includes(i)));
+  const W = 340, x0 = 8, slotA = W / Math.max(1, money.length), slotB = W / Math.max(1, mids.length);
+  const maxM = Math.max(0.01, ...money.map((i) => E[i])), maxC = Math.max(0.005, ...mids.map((k) => Math.abs(c[k])));
+  const sc = Math.min(260, (slotB - 12) / maxC);
+  const thick = (k) => Math.max(3, Math.abs(c[k]) * sc);
+  const yA = 30, yB = 76, hB = 50, yC = 172;
+  // Money nodes and where each band lands on its driver box.
+  const A1 = Object.fromEntries(money.map((i, j) => { const w = Math.max(4, (E[i] / maxM) * (slotA - 14)), cx = x0 + slotA * (j + 0.5); return [i, { x: cx - w / 2, w, cx }]; }));
+  const B1 = Object.fromEntries(mids.map((k, j) => [k, { x: x0 + slotB * j + 3, w: slotB - 6, cx: x0 + slotB * (j + 0.5) }]));
+  let bandsA = '';
+  for (const k of mids) {
+    const feeds = DRIVER_INFO[k].from.filter((i) => A1[i]), tot = feeds.reduce((a, i) => a + A1[i].w, 0);
+    let xb = B1[k].cx - tot / 2;
+    for (const i of feeds) { bandsA += `<path class="fa" d="${band(A1[i].x, A1[i].x + A1[i].w, yA + 6, xb, xb + A1[i].w, yB)}"/>`; xb += A1[i].w; }
+  }
+  const total = mids.reduce((a, k) => a + thick(k), 0);
+  let xc = 178 - total / 2, bandsB = '', bar = '';
+  for (const k of mids) {
+    const w = thick(k), cls = signCls(c[k]);
+    bandsB += `<path class="fb ${cls}" d="${band(B1[k].cx - w / 2, B1[k].cx + w / 2, yB + hB, xc, xc + w, yC)}"/>`;
+    bar += `<rect class="pbar ${cls}" x="${xc.toFixed(1)}" y="${yC}" width="${w.toFixed(1)}" height="12"/>`;
+    xc += w;
+  }
+  const nodesA = money.map((i) => `<rect class="mnode" x="${A1[i].x.toFixed(1)}" y="${yA}" width="${A1[i].w.toFixed(1)}" height="6" rx="2"/>
+    <text x="${A1[i].cx.toFixed(1)}" y="12" text-anchor="middle" class="fl">${MONEY_SHORT[i]}</text><text x="${A1[i].cx.toFixed(1)}" y="24" text-anchor="middle" class="fv">${f1(E[i])}</text>`).join('');
+  const nodesB = mids.map((k) => `<rect class="dbox ${signCls(c[k])}" x="${B1[k].x.toFixed(1)}" y="${yB}" width="${B1[k].w.toFixed(1)}" height="${hB}" rx="8"/>
+    <text x="${B1[k].cx.toFixed(1)}" y="${yB + 15}" text-anchor="middle" class="dn">${DRIVER_INFO[k].label}</text>
+    <text x="${B1[k].cx.toFixed(1)}" y="${yB + 31}" text-anchor="middle" class="dv ${{ pos: 'up', neg: 'down', zero: 'flat' }[signCls(c[k])]}">${sign(c[k])}</text>
+    <text x="${B1[k].cx.toFixed(1)}" y="${yB + 44}" text-anchor="middle" class="ds">${DRIVER_INFO[k].sub(p, h)}</text>`).join('');
+  const top = mids.slice().sort((a, b) => Math.abs(c[b]) - Math.abs(c[a]))[0];
+  return `<svg class="flow" viewBox="0 0 356 206" role="img" aria-label="Why prosperity moved: ${mids.map((k) => `${DRIVER_INFO[k].label} ${sign(c[k])}`).join(', ')}; total ${sign(dP)}">
+    <g class="fA">${bandsA}</g><g class="nA">${nodesA}</g><g class="nB">${nodesB}</g><g class="fB">${bandsB}</g><g class="nC">${bar}</g>
+    <text x="178" y="200" text-anchor="middle" class="pt ${dP >= 0 ? 'up' : 'down'}">Prosperity ${sign(dP)} this year</text></svg>
+    <p><small>${top ? `Biggest driver: <b>${DRIVER_INFO[top].label} ${sign(c[top])}</b>. ` : ''}<span class="help">Top: money spent this year (yours and private). Boxes: what it moved, and each one's exact share of the change in prosperity. Events, shocks, breakthroughs and pacts move the boxes too.</span>${(E[5] || 0) >= 0.05 ? ` Energy security got ${f1(E[5])}: it cuts future fuel bills (this year's: ${f2(h.fuel)}).` : ''}</small></p>`;
+}
+
+// League against bot pace, ranked; rows slide from last year's rank to this year's.
+const vsPace = (c, tt) => A.game.hist[c][tt].P - A.par.path[c][tt];
+function ranking(tt) {
+  if (tt < 1) return COUNTRIES.slice();
+  return COUNTRIES.slice().sort((a, b) => vsPace(b, tt) - vsPace(a, tt));
+}
+function leagueTable(t) {
+  const now = ranking(t), before = t > 1 ? ranking(t - 1) : now; // no movement to show in the first year
+  return `<table class="league"><tr><th>#</th><th>Country</th><th>Now</th><th>Change</th><th>vs pace</th></tr>
+    ${now.map((c, i) => { const hh = A.game.hist[c], d2 = hh[t].P - hh[t - 1].P, mv = before.indexOf(c) - i;
+      return `<tr class="${A.game.seats[c] === 'human' ? 'me' : ''}" data-move="${mv}"><td>${i + 1}${mv ? `<small class="${mv > 0 ? 'up' : 'down'}">${mv > 0 ? '▲' : '▼'}${Math.abs(mv)}</small>` : ''}</td><td>${name(c)}${A.game.seats[c] === 'human' ? ' ★' : ''}</td><td>${f2(hh[t].P)}</td><td class="${d2 >= 0 ? 'up' : 'down'}">${sign(d2)}</td><td>${sign(vsPace(c, t))}</td></tr>`; }).join('')}</table>
+    <p><small>★ player. Ranked by prosperity against the bot's pace for each country.</small></p>`;
+}
+function animateLeague() {
+  if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return;
+  const rows = [...document.querySelectorAll('table.league tr[data-move]')];
+  if (!rows.length) return;
+  const hgt = rows[0].getBoundingClientRect().height;
+  for (const r of rows) { const mv = Number(r.dataset.move); if (mv) { r.style.transition = 'none'; r.style.transform = `translateY(${mv * hgt}px)`; } }
+  requestAnimationFrame(() => requestAnimationFrame(() => { for (const r of rows) if (Number(r.dataset.move)) { r.style.transition = 'transform .6s ease'; r.style.transform = ''; } }));
+}
+
 function partRow(label, v, scale) {
   const wpct = Math.min(50, (Math.abs(v) / scale) * 50);
   return `<div class="part"><span>${label}</span><div class="track">${v >= 0 ? `<div class="pos" style="width:${wpct}%"></div>` : `<div class="neg" style="width:${wpct}%"></div>`}</div><span class="${v >= 0 ? 'up' : 'down'}">${sign(v)}</span></div>`;
@@ -455,16 +568,17 @@ function resultScreen() {
   <div class="card country" style="border-left-color:${COLOR[n]}"><h3>${name(n)}</h3>
     <div class="row spread"><span>Prosperity</span><span class="big ${dP >= 0 ? 'up' : 'down'}" data-count="${h.P}" data-from="${p.P}">${f2(h.P)}</span></div>
     <p>${sign(dP)} this year. Bot pace for ${n}: ${f2(parP)} (${h.P >= parP ? '<span class="up">you are ahead</span>' : '<span class="down">you are behind</span>'}).</p>
-    <h3>Where it came from</h3><div class="parts">${parts.map(([l, v]) => partRow(l, v, scale)).join('')}</div>
-    <p><small>Compute ${f1(h.compute)} (weakest: ${h.weakest}). Adoption ${pct(h.Adopt)}. Talent ${f1(h.Talent)}. Innovation ${f1(h.Innov)}.</small></p>
+    ${(() => { const now = ranking(t).indexOf(n), was = ranking(t - 1).indexOf(n), mv = was - now; return `<p class="rank"><b>#${now + 1}</b> of ${COUNTRIES.length} against bot pace${t > 1 && mv ? ` <span class="${mv > 0 ? 'up' : 'down'}">${mv > 0 ? '▲' : '▼'}${Math.abs(mv)}</span>` : ''}</p>`; })()}
+    <h3>Why prosperity moved</h3>${flow(n, t)}
+    <h3>Your links</h3>${chain(n, h, p)}
+    <details><summary><small>Same change split by where the value went</small></summary><div class="parts">${parts.map(([l, v]) => partRow(l, v, scale)).join('')}</div></details>
     ${worldLine}${crisisHits}${shock}${warns.map(([k, txt]) => `<div class="alert ${k === 'ok' ? '' : k}">${txt}</div>`).join('') || (crisisHits || shock ? '' : '<p class="muted">No warnings.</p>')}
   </div>
   ${paper(n)}
   ${btResult(n, t)}
   ${dealsResult(n, t)}
-  ${last ? '' : `<div class="card"><h3>Looking ahead to ${year(t + 1)}</h3>${nextWorld}${aheadDeals(n)}${gauge(worldPressure(A.game))}${meterRow(n)}${shockLines(n, true)}</div>`}
-  <div class="card"><h3>World this year</h3>${worldMap({ mode: 'change' })}<h3>League</h3><table><tr><th>Country</th><th>Prosperity</th><th>Change</th><th>vs bot pace</th></tr>
-    ${COUNTRIES.map((c) => { const hh = A.game.hist[c]; const d2 = hh[t].P - hh[t - 1].P; return `<tr class="${A.game.seats[c] === 'human' ? 'me' : ''}"><td>${name(c)} <small>${A.game.seats[c] === 'human' ? 'player' : 'bot'}</small></td><td>${f2(hh[t].P)}</td><td class="${d2 >= 0 ? 'up' : 'down'}">${sign(d2)}</td><td>${sign(hh[t].P - A.par.path[c][t])}</td></tr>`; }).join('')}</table>
+  ${last ? '' : `<div class="card"><h3>Looking ahead to ${year(t + 1)}</h3>${nextWorld}${aheadDeals(n)}${gauge(worldPressure(A.game))}${meterRow(n, A.game.turn, h.meters ? { m: h.meters, t: -1, cool: {}, word: 'was:' } : null)}${shockLines(n, true)}</div>`}
+  <div class="card"><h3>League</h3>${leagueTable(t)}<h3 style="margin-top:12px">World this year</h3>${worldMap({ mode: 'change' })}
     ${Object.keys(A.botLines).length ? `<details style="margin-top:12px"><summary>What the bots did (${Object.keys(A.botLines).length})</summary>${Object.values(A.botLines).map((l) => `<p><small>${l}</small></p>`).join('')}</details>` : ''}</div>
   <div class="sticky"><div><button class="primary" data-act="next">${last ? 'See final scores' : `On to ${year(t + 1)}`}</button></div></div>`;
 }
@@ -486,8 +600,8 @@ function chart() {
 function swings(n) {
   const h = A.game.hist[n], out = [];
   for (let t = 1; t < h.length; t++) {
-    const parts = [['AI use', h[t].VC - h[t - 1].VC], ['what you own', h[t].Cap - h[t - 1].Cap], ['rent paid abroad', -(h[t].RentOut - h[t - 1].RentOut)]]
-      .sort((a, b) => Math.abs(b[1]) - Math.abs(a[1]));
+    const c = explainChange(n, h[t - 1], h[t], t - 1, t);
+    const parts = DRIVERS.map((k) => [DRIVER_INFO[k].label.toLowerCase(), c[k]]).sort((a, b) => Math.abs(b[1]) - Math.abs(a[1]));
     const why = [];
     if (h[t].hit) why.push(`${h[t].shock} hit`);
     if (h[t].crisis) why.push('fiscal crisis');
@@ -525,7 +639,7 @@ function endScreen() {
   const hs = humans();
   return `<h2>Final scores · ${SCENARIOS[A.game.scenario].label}</h2><p class="muted">Time ${mmss(elapsed())}</p>
   <div class="card"><h3>Ranking (score against par)</h3><table><tr><th>#</th><th>Country</th><th>Score</th><th>Par</th><th>vs par</th><th>Goal</th><th>Crises</th></tr>
-    ${rows.map((x, i) => `<tr class="${A.game.seats[x.n] === 'human' ? 'me' : ''}"><td>${i + 1}</td><td style="text-align:left">${name(x.n)} <small>${A.game.seats[x.n] === 'human' ? 'player' : 'bot'}</small></td><td>${f1(x.r.score)}</td><td>${f1(x.par)}</td><td class="${x.vs >= 0 ? 'up' : 'down'}">${sign(x.vs, 1)}</td><td>${x.r.goal ? '✓' : '✗'}</td><td>${x.r.crises}</td></tr>`).join('')}</table>
+    ${rows.map((x, i) => `<tr class="${A.game.seats[x.n] === 'human' ? 'me' : ''}"><td>${i + 1}</td><td style="text-align:left">${name(x.n)} <small>${A.game.seats[x.n] === 'human' ? 'player' : 'bot'}</small></td><td${A.game.seats[x.n] === 'human' ? ` data-count="${x.r.score}" data-from="0" data-dp="1"` : ''}>${f1(x.r.score)}</td><td>${f1(x.par)}</td><td class="${x.vs >= 0 ? 'up' : 'down'}">${sign(x.vs, 1)}</td><td>${x.r.goal ? '✓' : '✗'}</td><td>${x.r.crises}</td></tr>`).join('')}</table>
     <p><small>Score = 100 × prosperity growth + 5 × resilience + 25 if the goal is met. Par = the score a bot gets playing that country.</small></p></div>
   <div class="card"><h3>Prosperity by year</h3>${chart()}</div>
   ${hs.map((n) => `<details class="card"><summary>Facilitator: ${name(n)}’s three biggest swings (ask first, then reveal)</summary>
@@ -545,6 +659,7 @@ function watchScreen() {
 
 // ---------- render and events ----------
 function render() {
+  $app.classList.toggle('lean', !!(A && A.game && A.game.turn >= HELP_UNTIL && !A.showHelp));
   if (!A || A.view === 'start') $app.innerHTML = startScreen();
   else if (A.view === 'pass') $app.innerHTML = passScreen();
   else if (A.view === 'turn') { $app.innerHTML = turnScreen(); updateMeter(); }
@@ -552,13 +667,15 @@ function render() {
   else if (A.view === 'end') $app.innerHTML = endScreen();
   else if (A.view === 'watch') $app.innerHTML = watchScreen();
   animateCounts();
+  animateLeague();
 }
 
 function animateCounts() {
   if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return;
   for (const el of document.querySelectorAll('[data-count]')) {
-    const end = Number(el.dataset.count), from = Number(el.dataset.from ?? end), t0 = performance.now();
-    const step = (now) => { const k = Math.min(1, (now - t0) / 600); el.textContent = f2(from + (end - from) * k); if (k < 1) requestAnimationFrame(step); };
+    const end = Number(el.dataset.count), from = Number(el.dataset.from ?? end), t0 = performance.now(), dp = Number(el.dataset.dp ?? 2);
+    const ease = (k) => 1 - (1 - k) ** 3;
+    const step = (now) => { const k = Math.min(1, (now - t0) / 600); el.textContent = (from + (end - from) * ease(k)).toFixed(dp); if (k < 1) requestAnimationFrame(step); };
     requestAnimationFrame(step);
   }
 }
@@ -597,6 +714,7 @@ document.addEventListener('click', (ev) => {
   }
   else if (act === 'submit') { submit(A.queue[0]); window.scrollTo(0, 0); }
   else if (act === 'viewer') { A.viewer = v; render(); }
+  else if (act === 'help') { A.showHelp = !A.showHelp; save(); render(); }
   else if (act === 'next') { if (isOver(A.game)) { A.view = 'end'; save(); render(); } else beginYear(); window.scrollTo(0, 0); }
   else if (act === 'watchNext') { resolveYear(); }
   else if (act === 'again') { setup.scenario = A.game.scenario; setup.seats = { ...A.game.seats }; startGame(); window.scrollTo(0, 0); }
@@ -622,7 +740,11 @@ document.addEventListener('input', (ev) => {
 document.addEventListener('change', (ev) => {
   if (ev.target.dataset?.act === 'target' && A?.queue?.length) { A.drafts[A.queue[0]].target = ev.target.value; render(); }
   if (ev.target.dataset?.act === 'propose' && A?.queue?.length) { A.drafts[A.queue[0]].pact.propose = ev.target.value || null; render(); }
-  if (ev.target.type === 'range') save();
+  if (ev.target.type === 'range') {
+    save();
+    const n = A?.queue?.[0], box = document.getElementById('meters-now');
+    if (n && box) box.innerHTML = meterRow(n, A.game.turn, projectMeters(n, A.drafts[n]));
+  }
 });
 
 setInterval(() => { const el = document.getElementById('timer'); if (el && A) el.textContent = mmss(elapsed()); }, 1000);

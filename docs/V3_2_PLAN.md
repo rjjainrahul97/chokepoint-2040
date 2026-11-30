@@ -114,7 +114,17 @@ The original brief, kept for reference:
   - Tests: bots accept by rule.
   - Tests: pass-and-play offers work in the browser check.
 
-### Step 4. Speed, calibration, playtest
+### Step 4. Speed, calibration, playtest: IN PROGRESS
+- **Done 30 Nov 2026 (clarity bundle A, chosen by Rahul, plus speed folds):**
+  - weakest-link chain: five links, thicker when stronger; the weakest glows with a crack; on results, links show what was built and last year's weak link snaps whole once fixed
+  - "Why prosperity moved" flow chart: money by line feeds the five drivers (compute, adoption, innovation, frontier lab, the frontier moving on), and each driver's exact share of the change flows into prosperity. The split is exact (Shapley values, engine `explainChange`), so the parts always add up.
+  - ghost bars on crisis meters: on the turn screen, next year's meter if you keep this plan (a projection that matched the real next year in 32 of 32 checks); on results, where each meter was
+  - rank badge and a league ranked against bot pace, with rows sliding to their new rank and arrows for movement; score count-ups on the final screen
+  - speed: explanations fold away from 2029 (a Help button brings them back); breakthrough and pact results show a summary line with details folded
+  - measured at 390x844: the turn screen averages 3,101 px, down from 3,485 (11% shorter); results hold at about 3,170 px because the flow chart replaces what the folds saved
+  - every animation is under 800 ms, never blocks a tap, and switches off with the phone's reduce-motion setting
+- **Still open:** recalibration and the 3-player playtest. Human time is unmeasured.
+- **Original brief:**
 - **Speed:**
   - prefill the budget with last year's split by default
   - a one-tap "same as last year"
@@ -139,4 +149,4 @@ The original brief, kept for reference:
 - Jev parked; rule-based bots for now
 
 ## Pick-up prompt for a new session
-"Continue CHOKEPOINT v3.2 in rjjainrahul97/chokepoint-2040. Read CLAUDE.md, docs/V3_2_PLAN.md, docs/V3_TURN_RESOLVER.md and the latest BUILD_STATE card. Do Step 4 (speed, recalibration, playtest prep) with tests, a Chrome check at 390x844, and a push to main. Then update AI Work Tracker GAME-002 and the Claude project build record."
+"Continue CHOKEPOINT v3.2 in rjjainrahul97/chokepoint-2040. Read CLAUDE.md, docs/V3_2_PLAN.md, docs/V3_TURN_RESOLVER.md and the latest BUILD_STATE card. Finish Step 4 (recalibration and playtest prep; the clarity visuals and speed folds are done) with tests, a Chrome check at 390x844, and a push to main. Then update AI Work Tracker GAME-002 and the Claude project build record."

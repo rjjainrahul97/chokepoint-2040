@@ -79,3 +79,18 @@ test('v3.1 goal text on screen matches the goal the engine checks', async () => 
     }
   }
 });
+
+test('v3.2 the prosperity flow splits every change exactly into its five drivers', async () => {
+  const { explainChange, DRIVERS } = await import('../v3/engine.js?v=5');
+  const { botDecision } = await import('../v3/bots.js?v=5');
+  for (const sc of ['calm', 'race']) {
+    let s = newGame({ scenario: sc, seats: {} });
+    while (s.turn <= 9) { const d = {}; for (const n of COUNTRIES) d[n] = botDecision(s, n); s = resolveTurn(s, d); }
+    for (const n of COUNTRIES) for (let t = 1; t <= 9; t++) {
+      const c = explainChange(n, s.hist[n][t - 1], s.hist[n][t], t - 1, t);
+      assert.deepEqual(Object.keys(c), DRIVERS);
+      const sum = DRIVERS.reduce((a, k) => a + c[k], 0);
+      assert.ok(Math.abs(sum - (s.hist[n][t].P - s.hist[n][t - 1].P)) < 1e-9, `${sc} ${n} ${t}`);
+    }
+  }
+});

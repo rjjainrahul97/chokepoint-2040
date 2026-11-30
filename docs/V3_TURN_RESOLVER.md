@@ -34,7 +34,7 @@ A frontier lab is a legitimate play for some countries. It is never required, an
 7. **The world acts on you.** Players share one energy market. Every year brings a world event and shocks are forecast a year ahead, and full crisis meters turn into crises. Other countries' choices raise your costs.
 8. **Invent, or get it another way.** Breakthroughs land on a researched timeline. The top funder owns each one; everyone else licenses it, copies it (generics style), co-develops it or skips it. Copying is cheap and angers the owner. Making it at scale needs factories: your own, China's (fast, and the US cuts your chips) or Japan's (slower).
 9. **Deals have strings.** Pacts trade one strength for another for 3 years. Breaking one costs confidence and cash, and the partner comes back with worse terms.
-10. **Consequences you can see.** Every year ends with where prosperity came from, what hit you, a forecast and a satirical newspaper. The newspaper uses made-up outlets and mocks every government's hypocrisy equally.
+10. **Consequences you can see.** Every year ends with a flow chart of why prosperity moved (money into drivers into prosperity, split exactly), your weakest-link chain, what hit you, a forecast and a satirical newspaper. Crisis meters show next year's reading for your current plan before you commit. The newspaper uses made-up outlets and mocks every government's hypocrisy equally.
 
 ## A game
 Nine years, 2027 to 2035, about 12 to 15 minutes until the Step 4 speed work. Each year:
@@ -163,14 +163,15 @@ Each country's bot narrowly misses its own goal, so the goals are stretch target
 - **Research:** breakthroughs land within a year of their base year, at least three per game; funding pulls one forward and the top funder owns it; an unfunded one slips; each response costs what the screen says; owners earn royalties; copying from the US cuts chip quota; every bot takes up breakthroughs.
 - **Pacts:** every playable country gets at least two offers per game; accepting changes both sides' numbers from next year; breaking costs confidence and cash and brings worse terms; bots answer proposals by rule; the chip and factory pacts exclude each other; a proposal to another human arrives next year; bots never sign for a human seat.
 - **Goals:** the on-screen goal text matches the rule the engine checks.
+- **Prosperity flow:** each year's change splits exactly into its five drivers (compute, adoption, innovation, lab, frontier moving), for every country and year.
 
-`tools/v3-browser-check.mjs` plays a solo game and a pass-and-play race in Chrome at phone size, including reload and resume, answering breakthroughs, accepting offers, proposing a pact to Japan, and checking that India's proposal reaches the UAE player.
+`tools/v3-browser-check.mjs` plays a solo game and a pass-and-play race in Chrome at phone size, including reload and resume, answering breakthroughs, accepting offers, proposing a pact to Japan, and checking that India's proposal reaches the UAE player. It also checks the chain, the flow chart, the ranked league and the meter ghost bars, confirms each ghost forecast against the next year's real meter, and runs the pass-and-play game with reduced motion.
 
 ## Roadmap (docs/V3_2_PLAN.md)
 1. Done: world events calendar and crisis meters.
 2. Done: research tracks and breakthroughs.
 3. Done: pacts.
-4. Next: speed (back to 10 to 12 minutes now the turn screen is longer), recalibration and a 3-player playtest.
+4. In progress: the clarity visuals and speed folds are done (30 Nov 2026); recalibration and a 3-player playtest remain.
 
 ## History
 - **v3.0 (29 Nov 2026):** three countries (India, US, UAE). The Google Sheet prototype, `design/v3-resolver/model2.py` and the browser engine matched to 1e-9.

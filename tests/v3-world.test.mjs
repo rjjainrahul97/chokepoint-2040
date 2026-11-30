@@ -1,9 +1,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { newGame, resolveTurn, previewBudget, crisisMeters } from '../v3/engine.js?v=4';
-import { botDecision } from '../v3/bots.js?v=4';
-import { COUNTRIES } from '../v3/data.js?v=4';
-import { WORLD, CRISIS_FROM } from '../v3/world.js?v=4';
+import { newGame, resolveTurn, previewBudget, crisisMeters } from '../v3/engine.js?v=5';
+import { botDecision } from '../v3/bots.js?v=5';
+import { COUNTRIES } from '../v3/data.js?v=5';
+import { WORLD, CRISIS_FROM } from '../v3/world.js?v=5';
 
 // The policy country sits in a human seat, so bots never sign pacts on its behalf.
 function play(scenario, who, policy) {

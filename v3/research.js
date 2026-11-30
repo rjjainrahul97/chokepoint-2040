@@ -1,7 +1,7 @@
 // CHOKEPOINT v3.2 research layer: R&D money gets a direction (a track), breakthroughs land on the researched
 // timeline (docs/V3_BREAKTHROUGHS.md), and everyone who does not own one chooses how to get it.
 // Deterministic: dates move only with money, never with chance. Sizes are design judgement [ASM].
-import { COUNTRIES } from './data.js?v=4';
+import { COUNTRIES } from './data.js?v=5';
 
 export const TRACKS = ['AI', 'Security', 'Energy', 'Water', 'Bio', 'Compute'];
 export const TRACK_HELP = {

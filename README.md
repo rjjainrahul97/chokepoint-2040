@@ -27,10 +27,10 @@ You win by fixing your binding constraint, getting AI used across your economy, 
 - **Breakthroughs:** six land on a researched timeline from 2029 (cyber defence, an AI-designed drug, AI research agents, cheap desalination, factory-built reactors, brain-cell computers), with fusion as a long shot. Funding pulls them forward; the top funder owns the IP and earns royalties. Everyone else licenses, copies (generics style, which angers the owner), co-develops or skips. Selling at scale needs factories: your own, China's or Japan's.
 - **Pacts:** the US (chips), China (factories), energy sellers and buyers, the EU (talent) and Japan (water tech, allied factories) offer 3-year deals with strings. You can propose one a year; breaking one costs you and brings worse terms.
 - **Stated and real behaviour:** bots say one thing and do another, like real governments.
-- **Consequences on screen:** each year shows where prosperity came from, who got each breakthrough and how, and a world map with pact lines. A front page from eight made-up outlets mocks every government's hypocrisy equally, including countries scolding pacts they signed themselves.
+- **Consequences on screen:** each year shows a flow chart of why prosperity moved (money into drivers into prosperity), your weakest-link chain, crisis meters with next year's reading for your plan, a league that re-ranks against bot pace, who got each breakthrough and how, and a world map with pact lines. A front page from eight made-up outlets mocks every government's hypocrisy equally, including countries scolding pacts they signed themselves.
 
 **Status:** playtest, v3.2 Steps 1 to 3 live (30 Nov 2026). Rahul's first v3.1 run took 13:31 against a 12-minute target, and the new decisions make turns longer.
-- **Coming next:** Step 4: speed work (back to 10 to 12 minutes), recalibration and a 3-player playtest. Details in [docs/V3_2_PLAN.md](docs/V3_2_PLAN.md).
+- **Coming next:** the rest of Step 4: recalibration and a 3-player playtest. The clarity visuals and speed folds are live. Details in [docs/V3_2_PLAN.md](docs/V3_2_PLAN.md).
 
 **How it is built:**
 - deterministic browser JavaScript and SVG

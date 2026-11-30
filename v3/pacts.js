@@ -1,7 +1,7 @@
 // CHOKEPOINT v3.2 pacts. Offers arrive from the bots and from Japan (a partner, not a player); each player can also
 // propose one pact a year. Pacts start the year after signing and run 3 years. Breaking one costs confidence and cash,
 // and the partner comes back next year with worse terms. Deterministic: offers and bot answers follow fixed rules.
-import { COUNTRIES, C, LINK_KEYS } from './data.js?v=4';
+import { COUNTRIES, C, LINK_KEYS } from './data.js?v=5';
 
 export const PARTNER = 'Japan';
 export const YEARS = 3;
