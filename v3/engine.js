@@ -5,17 +5,17 @@
 // v3.2: a world event every year and crisis meters (world.js); research tracks and breakthroughs (research.js);
 // pacts (pacts.js). Everything a country can be charged this year is known at the start of the year, so the
 // budget preview still equals the resolved budget.
-import { COUNTRIES, BOT_ONLY, BUCKETS, LINKS, TURNS, C, G, DECK, SHOCKS, VARS, SCENARIOS } from './data.js?v=6';
-import { WORLD, CRISES, CRISIS_FROM, meters, worldEvent } from './world.js?v=6';
-import { TRACKS, BT, landing, ownerOf, responseEffects, KIND_FACTOR, COPY, CODEV, ROYALTY_YEARS, SCALE_YEARS, ROUTE } from './research.js?v=6';
-import { BREAK, pactEffects, routeOf, offersFor, proposable, accepts, makePact, counterpart, activePacts, PACTS } from './pacts.js?v=6';
+import { COUNTRIES, BOT_ONLY, BUCKETS, LINKS, TURNS, C, G, DECK, SHOCKS, VARS, SCENARIOS } from './data.js?v=7';
+import { WORLD, CRISES, CRISIS_FROM, meters, worldEvent } from './world.js?v=7';
+import { TRACKS, BT, landing, ownerOf, responseEffects, KIND_FACTOR, COPY, CODEV, ROYALTY_YEARS, SCALE_YEARS, ROUTE } from './research.js?v=7';
+import { BREAK, pactEffects, routeOf, offersFor, proposable, accepts, makePact, counterpart, activePacts, PACTS } from './pacts.js?v=7';
 
 const clamp = (x, lo, hi) => Math.min(hi, Math.max(lo, x));
 const sum = (a) => a.reduce((x, y) => x + y, 0);
 const argminFirst = (a) => { let i = 0; for (let j = 1; j < a.length; j++) if (a[j] < a[i]) i = j; return i; };
 const zeroEffects = () => Object.fromEntries(VARS.map((v) => [v, 0]));
 
-export const VERSION = 'v3.2.3';
+export const VERSION = 'v3.2.4';
 export const RESPONSE_KINDS = ['license', 'copy', 'codev', 'skip'];
 export const frontier = (t) => G.F0 + G.Fstep * (t - 1);
 
@@ -23,7 +23,8 @@ export function outcomes(n, s, t, interest) {
   const k = C[n];
   const compute = Math.min(s.Power, s.Grid, s.Water, s.DC, s.Chip);
   const F = frontier(t);
-  const labRent = s.Lab >= F ? Math.min(G.rentMax, G.rentBase + G.rentStep * (s.Lab - F)) : 0.05 * s.Lab;
+  // At the frontier a lab earns frontier rent; below it, a sovereign lab earns from home adoption once 'good enough'.
+  const labRent = s.Lab >= F ? Math.min(G.rentMax, G.rentBase + G.rentStep * (s.Lab - F)) : G.sovRate * k.E * s.Adopt * Math.min(1, s.Lab / (G.sovShare * F));
   const vc = k.E * s.Adopt * (G.vcBase + G.vcC * compute);
   const demand = G.demandCoef * k.E * s.Adopt;
   const host = G.hostCoef * Math.max(0, compute - demand);
@@ -86,11 +87,11 @@ export function newGame({ scenario = 'calm', seats = { India: 'human' } } = {}) 
     const k = C[n];
     const s = { Power: k.Power0, Grid: k.Grid0, Water: k.Water0, DC: k.DC0, Chip: k.Chip0, Talent: k.Talent0,
       Innov: k.Innov0, Lab: k.Lab0, Adopt: k.Adopt0, Debt: k.Debt0, Rate: k.Rate0, Conf: 1.0, Hosted: 0, H: k.H0, target: 'None',
-      Shield: 0, WaterCut: 0 };
+      Shield: 0, WaterCut: 0, Red: k.red };
     const o = outcomes(n, s, 0, s.Debt * s.Rate);
     state.st[n] = s;
     state.hist[n] = [o];
-    state.rec[n] = { demand: [G.aiEnergy * k.E * s.Adopt], Etal: [], Ehedge: [0, 0], stress: [0, 0], compute: [o.compute] };
+    state.rec[n] = { demand: [G.aiEnergy * k.E * s.Adopt], Etal: [], Ehedge: [0, 0], stress: [0, 0], compute: [o.compute], held: [0, 0] };
     state.boostAdded[n] = [];
     state.choices[n] = [];
     state.cool[n] = { energy: 0, water: 0, cyber: 0 };
@@ -113,7 +114,7 @@ export function worldPressure(state, t = state.turn) {
 
 // Money available this turn, given this country's own event choice, borrowing and incentive target.
 // Everything else it depends on is already known at the start of the turn, so the preview equals the resolved budget.
-export function previewBudget(state, n, { event, borrow = 0, target = 'None', bt = {}, pact = {} }) {
+export function previewBudget(state, n, { event, borrow = 0, target = 'None', bt = {}, pact = {}, reform = false }) {
   const t = state.turn, k = C[n], s = state.st[n], rec = state.rec[n];
   const e = eventEffects(state, n, t, event);
   const sh = SHOCKS[n][t];
@@ -156,6 +157,9 @@ export function previewBudget(state, n, { event, borrow = 0, target = 'None', bt
   for (const [v2, size] of pfx) e[v2] += size;
   const breaks = (pact.break || []).filter((id) => activePacts(state, n, t).some((p) => p.id === id && p.to > t));
   e.Conf += BREAK.conf * breaks.length; e.Cash += BREAK.cash * breaks.length;
+  // Cutting red tape: paid now, takes effect on this year's projects.
+  const reformed = !!reform && redOf(state, n) > G.redFloor + 1e-9;
+  if (reformed) { e.Cash -= G.reformCash; e.Conf -= G.reformConf; }
   const pactCash = e.Cash - cash0 - researchCash;
   const rate = s.Rate + e.Rate;
   const debt = s.Debt + borrow;
@@ -168,10 +172,12 @@ export function previewBudget(state, n, { event, borrow = 0, target = 'None', bt
   const base = k.d * k.N * (crisis ? G.crisisCut : 1);
   const budget = base + borrow - interest - fuel + e.Cash - inc;
   const flight = t >= G.flightFrom && rec.compute.at(-1) < G.flightThr ? G.flightMult : 1;
-  const pv = (1 - k.d) * k.N * conf * flight;
+  // Red tape also keeps private investors away: they put in less where approvals are slow.
+  const redNow = reformed ? Math.max(G.redFloor, redOf(state, n) - G.reformCut) : redOf(state, n);
+  const pv = (1 - k.d) * k.N * conf * flight * (1 - G.redPrivate * redNow);
   return { e, hit, shock: sh ? sh[0] : '', Gp, rate, debt, interest, fuel, crisis, rev, conf, inc, base, budget, flight, pv,
     eventCash: e.Cash, world: worldEvent(t, Gp), worldFx, meters: m, crises,
-    research, scaleCash, researchCash, route, sched, pactFx: pfx, pactCash, breaks };
+    research, scaleCash, researchCash, route, sched, pactFx: pfx, pactCash, breaks, reformed };
 }
 
 // Offers reaching country n this year (from bots, Japan, or a human player's proposal last year).
@@ -181,6 +187,7 @@ export function offersOf(state, n, t = state.turn) {
     holds: (state.hold?.[n] || []).length });
 }
 export const stressOf = (state, n) => state.rec[n].stress.at(-1);
+export const redOf = (state, n) => state.st[n].Red ?? C[n].red;
 // How a bot (or Japan) answers a proposal from n: known before the player commits.
 export function answerTo(state, n, o) {
   const other = counterpart(o, n);
@@ -216,7 +223,7 @@ export function resolveTurn(prev, decisions) {
     const borrow = Math.max(0, Number(d.borrow) || 0);
     const target = d.target || 'None';
     const track = TRACKS.includes(d.track) ? d.track : (state.track?.[n] || 'AI');
-    const q = previewBudget(state, n, { event: d.event, borrow, target, bt: d.bt || {}, pact: d.pact || {} });
+    const q = previewBudget(state, n, { event: d.event, borrow, target, bt: d.bt || {}, pact: d.pact || {}, reform: !!d.reform });
     const w = k.pref.map((pr, i) => (target !== 'None' ? (1 - G.tilt) * pr + G.tilt * (BUCKETS[i] === target ? 1 : 0) : pr));
     const spent = sum(spend);
     const scale = spent <= 0 ? 1 : Math.min(1, Math.max(0, q.budget) / spent);
@@ -240,7 +247,13 @@ export function resolveTurn(prev, decisions) {
     const costs = [k.cost[0] * M, k.cost[1] * M, k.cost[2] * (1 - waterCut), k.cost[3], k.cost[4]];
     // Chips can only be bought up to the yearly export-licence quota (chipCap). Money left over
     // spills to the next weakest physical link.
-    let money = E[0], powerBuild = 0, chipBought = 0;
+    // Red tape: a share of this year's infrastructure and lab money waits a year for approvals and loses a quarter
+    // to delay costs; what survives from last year arrives now.
+    const red = q.reformed ? Math.max(G.redFloor, redOf(state, n) - G.reformCut) : redOf(state, n);
+    const held = state.rec[n].held || [0, 0];
+    const infraNow = E[0] * (1 - red) + held[0], labNow = E[4] * (1 - red) + held[1];
+    state.rec[n].held = [E[0] * red * (1 - G.redLoss), E[4] * red * (1 - G.redLoss)];
+    let money = infraNow, powerBuild = 0, chipBought = 0;
     const build = (i) => {
       let pts = money / costs[i];
       if (i === 4) pts = Math.min(pts, Math.max(0, chipCap - chipBought));
@@ -262,18 +275,18 @@ export function resolveTurn(prev, decisions) {
     const tf = Math.min(1, talent / 8);
     const innov = s.Innov + s.Innov * (G.g0 + boost) * tf * (1 - s.Innov / G.Imax) +
       G.rdCoef * Math.max(0, E[1]) ** G.rdPower * Math.min(1, talent / 10) + e.Innov;
-    const lab = s.Lab * G.labDecay + G.labCoef * E[4] * Math.min(1, talent / G.labCap, compute / G.labCap) + e.Lab;
+    const lab = s.Lab * G.labDecay + G.labCoef * labNow * Math.min(1, talent / G.labCap, compute / G.labCap) + e.Lab;
     const hosted = Math.min(1, s.Hosted + e.Host);
     const access = G.accBase + G.accC * compute + G.hostBonus * hosted;
     const adopt = Math.min(0.95, s.Adopt + G.adoptRate * access * s.Adopt * (1 - s.Adopt) + G.adoptCoef * E[3] + e.Adopt);
     const s2 = { Power: links[0], Grid: links[1], Water: links[2], DC: links[3], Chip: chip, Talent: talent, Innov: innov,
       Lab: lab, Adopt: adopt, Debt: q.debt, Rate: q.rate, Conf: q.conf, Hosted: hosted, H, target: q.target,
-      Shield: Math.min(0.9, (s.Shield || 0) + e.Shield), WaterCut: waterCut };
+      Shield: Math.min(0.9, (s.Shield || 0) + e.Shield), WaterCut: waterCut, Red: red };
     state.st[n] = s2;
     const o = outcomes(n, s2, t, q.interest);
     Object.assign(o, { budget: q.budget, fuel: q.fuel, crisis: q.crisis, flight: q.flight, hit: q.hit, shock: q.shock,
       G: Gp, M, leak, weakest: LINKS[argminFirst(links)], built: LINKS[wi], spent: q.spent,
-      world: q.world, worldFx: q.worldFx, meters: q.meters, crises: q.crises, chipCap,
+      world: q.world, worldFx: q.worldFx, meters: q.meters, crises: q.crises, chipCap, red, heldOut: [E[0] * red, E[4] * red], heldIn: held, reformed: q.reformed,
       research: q.research.map(({ id, kind, owner }) => ({ id, kind, owner })), scaleCash: q.scaleCash, researchCash: q.researchCash,
       route: q.route, pactCash: q.pactCash, track: pre[n].track,
       scale: q.scale, E, pv: q.pv, borrow: q.borrow, target: q.target });
@@ -283,7 +296,7 @@ export function resolveTurn(prev, decisions) {
     rec.stress.push((q.interest + Math.max(0, q.fuel)) / (k.d * k.N));
     for (const c of q.crises) state.cool[n][c] = t + 1;
     rec.compute.push(compute);
-    report.countries[n] = { decision: { event: decisions[n].event, borrow: q.borrow, target: q.target, spend: q.spend, track: q.track },
+    report.countries[n] = { decision: { event: decisions[n].event, borrow: q.borrow, target: q.target, spend: q.spend, track: q.track, reform: !!decisions[n].reform },
       stress: rec.stress.at(-1) };
   }
   research(prev, state, pre, t);

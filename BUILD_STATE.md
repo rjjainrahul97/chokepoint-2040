@@ -1,3 +1,32 @@
+# CHOKEPOINT v3.2.4: red tape and the sovereign lab (separate route)
+
+Build ID: CP-V3.2.4-20261201
+Status: LIVE PLAYTEST ROUTE at /v3/. Older saves are ignored (version v3.2.4).
+
+[SRC] Why: Rahul's thesis (written up after the Sarvam token-factory debate) is that Indian builders face a double whammy, little money and heavy regulation, and that a frontier play should exist without being the only race. The game modelled the money gap and the lab race, but not regulation, and it made every lab below the frontier worthless.
+
+[SRC] What changed:
+- **Red tape** (per country, [ASM]): India and EU 30%, Indonesia 20%, Australia and US 15%, UAE and China 5%.
+  - That share of infrastructure and lab money waits a year for approvals, and a quarter of it is lost to delays.
+  - Private investors put in less, by half the red-tape rate.
+  - Optional "Cut red tape": costs 0.5 and 2% confidence, and lowers red tape by 10 points (floor 5%). Bots never cut it.
+  - On screen: a red-tape line in "Your hand now", the cut in section 4, the held amount on results, the share line, and reform headlines.
+- **Sovereign lab:** below the frontier, a lab earns from home adoption once it reaches 40% of the frontier. The lab help text says so.
+- India's real-hand test plan now includes a 10% sovereign lab.
+
+[SRC] Measured, Calm:
+- India: no lab 241, 10% sovereign lab 264, early red-tape cuts 271, all-in lab race 156.
+- EU: red-tape cuts take it from 268 to 290.
+- Pars (Calm): India 226, UAE 413, EU 212, Indonesia 216, Australia 154. Bots still miss every goal; all-bot games have no crises.
+
+[SRC] Tests: npm test, 79 passed (new: sovereign lab beats no lab and the race still loses; red tape holds and releases builds; cuts pay for India; bots never cut). The Chrome check passed, including two red-tape cuts (30% to 10%) and 32 of 32 ghost forecasts.
+
+[GAP] Red-tape rates and the sovereign threshold are design judgement, not sourced. Indonesia's scores swing sharply with small plan changes; that belongs in recalibration. No human has played this.
+
+Rollback: revert this commit; the map fix (01f36f1) is the previous commit.
+
+---
+
 # Map fix: India's official boundary on every route (30 Nov 2026)
 
 Build ID: CP-MAP-IND-20261130

@@ -1,13 +1,13 @@
 // CHOKEPOINT v3 playtest UI. One event and one budget a year, 9 years, bots fill empty seats.
-import { COUNTRIES, PLAYABLE, BOT_ONLY, BUCKETS, TURNS, START_YEAR, C, G, DECK, SCENARIOS, PROFILE, BUCKET_HELP } from './data.js?v=6';
-import { frontPage, fmtEffects } from './news.js?v=6';
-import { WORLD, CRISES, CRISIS_FROM } from './world.js?v=6';
+import { COUNTRIES, PLAYABLE, BOT_ONLY, BUCKETS, TURNS, START_YEAR, C, G, DECK, SCENARIOS, PROFILE, BUCKET_HELP } from './data.js?v=7';
+import { frontPage, fmtEffects } from './news.js?v=7';
+import { WORLD, CRISES, CRISIS_FROM } from './world.js?v=7';
 import { MAP } from '../src/map-data.js?v=2';
 import { newGame, resolveTurn, previewBudget, shockWarning, worldPressure, scoreOf, frontier, isOver, crisisMeters, VERSION,
-  offersOf, proposable, answerTo, RESPONSE_KINDS, explainChange, DRIVERS } from './engine.js?v=6';
-import { botDecision, botLine } from './bots.js?v=6';
-import { TRACKS, TRACK_HELP, BREAKTHROUGHS, BT, RESPONSES, landing, ownerOf, outlook, responseEffects, responseText, ROUTE } from './research.js?v=6';
-import { PACTS, BREAK, PARTNER, activePacts, counterpart } from './pacts.js?v=6';
+  offersOf, proposable, answerTo, RESPONSE_KINDS, explainChange, DRIVERS, redOf } from './engine.js?v=7';
+import { botDecision, botLine } from './bots.js?v=7';
+import { TRACKS, TRACK_HELP, BREAKTHROUGHS, BT, RESPONSES, landing, ownerOf, outlook, responseEffects, responseText, ROUTE } from './research.js?v=7';
+import { PACTS, BREAK, PARTNER, activePacts, counterpart } from './pacts.js?v=7';
 
 const SAVE = 'chokepoint_v3_save', RUNS = 'chokepoint_v3_runs';
 const COLOR = { India: '#e9ba7c', UAE: '#8ccfb5', EU: '#9db4ff', Indonesia: '#f29e8e', Australia: '#d7c56b', US: '#8cbcca', China: '#c99ad6', Japan: '#f3f3f3' };
@@ -59,7 +59,7 @@ function beginYear() {
     const lastTotal = last ? last.spend.reduce((x, y) => x + y, 0) : 0;
     if (lastTotal > 0) spend = last.spend.map((x) => Math.floor((x / lastTotal) * Math.max(0, q.budget) * 20) / 20);
     A.drafts[n] = { event: null, borrow: 0, target, spend, prefilled: lastTotal > 0, track: last?.track || A.game.track?.[n] || 'AI',
-      bt: {}, pact: { accept: [], break: [], propose: null } };
+      bt: {}, pact: { accept: [], break: [], propose: null }, reform: false };
   }
   if (!A.queue.length) { A.view = 'watch'; } else { A.view = A.queue.length && humans().length > 1 ? 'pass' : 'turn'; }
   save(); render();
@@ -68,7 +68,7 @@ function beginYear() {
 function submit(n) {
   const d = A.drafts[n];
   A.pending[n] = { event: d.event, borrow: d.borrow, target: d.target, spend: d.spend.map(Number), track: d.track,
-    bt: { ...d.bt }, pact: { accept: [...d.pact.accept], break: [...d.pact.break], propose: d.pact.propose } };
+    bt: { ...d.bt }, pact: { accept: [...d.pact.accept], break: [...d.pact.break], propose: d.pact.propose }, reform: !!d.reform };
   A.queue.shift();
   if (A.queue.length) { A.view = 'pass'; save(); render(); return; }
   resolveYear();
@@ -96,6 +96,12 @@ function resolveYear() {
 }
 
 // ---------- shared pieces ----------
+// Red tape: the share of infrastructure and lab money stuck in approvals for a year, and what it costs.
+function redLine(n) {
+  const r = redOf(A.game, n), held = A.game.rec[n].held || [0, 0], arriving = held[0] + held[1];
+  return `<p><small>Red tape <b>${pct(r)}</b>: that share of infrastructure and lab money waits a year for approvals, and private investors put in ${pct(G.redPrivate * r)} less.${arriving > 0.005 ? ` <b>${f2(arriving)}</b> approved from last year arrives now.` : ''}<span class="help"> A quarter of held money is lost to delays. You can cut red tape in section 4.</span></small></p>`;
+}
+
 // The weakest-link chain: five links, thicker when stronger. The weakest glows red with a crack; compute equals it.
 // With last year's values (prev), links show what was built and last year's weak link "snaps" whole once fixed.
 const LINK_LABELS = [['Power', 'Power'], ['Grid', 'Grid'], ['Water', 'Water'], ['DC', 'Data ctrs'], ['Chip', 'Chips']];
@@ -410,7 +416,7 @@ function turnScreen() {
   const lastHadLab = s.Lab;
   return `<div class="row spread"><h2><img class="face" src="${portrait(n)}" alt=""> ${name(n)} · ${year(t)}</h2><span class="muted">Year ${t} of ${TURNS} · <span id="timer">${mmss(elapsed())}</span>${t >= HELP_UNTIL ? ` <button class="small" data-act="help">${A.showHelp ? 'Less help' : 'Help'}</button>` : ''}</span></div>
   <p><small><b>Goal:</b> ${PROFILE[n].goal}</small></p>
-  <div class="card"><h3>Your hand now</h3>${chain(n, s)}${statGrid(n)}</div>
+  <div class="card"><h3>Your hand now</h3>${chain(n, s)}${redLine(n)}${statGrid(n)}</div>
   <div class="card"><h3>World, shocks and crises</h3>${worldCard(n, q)}${gauge(worldPressure(A.game))}<div id="meters-now">${meterRow(n, t, projectMeters(n, d))}</div>${shockLines(n)}</div>
   <div class="card"><h3>1. This year’s event</h3><p><b>${card[0]}</b></p>
     <button class="option ${d.event === 'A' ? 'on' : ''}" data-act="event" data-v="A"><b>A</b>${card[1]}</button>
@@ -419,14 +425,15 @@ function turnScreen() {
   <div class="card"><h3>3. Spend your budget</h3>
     <div class="row spread"><span>You have <b class="big" style="font-size:1.6rem">${f2(Math.max(0, q.budget))}</b> to spend</span>
       <span class="row"><button class="small" data-act="sameAsLast">Last year’s split</button><button class="small" data-act="clear">Clear</button></span></div>
-    <p><small>Base ${f2(q.base)}${q.crisis ? ' (halved by austerity)' : ''} − interest ${f2(q.interest)} − fuel ${f2(q.fuel)}${d.borrow ? ` + borrowed ${d.borrow}` : ''}${Math.abs(q.eventCash - q.researchCash - q.pactCash) > 0.005 ? ` ${sign(q.eventCash - q.researchCash - q.pactCash, 1)} from events, shocks and crises` : ''}${Math.abs(q.researchCash) > 0.005 ? ` ${sign(q.researchCash, 1)} from research (fees, royalties, sales)` : ''}${Math.abs(q.pactCash) > 0.005 ? ` ${sign(q.pactCash, 1)} from pacts` : ''}${q.inc ? ` − steering ${f2(q.inc)}` : ''}.${d.event ? '' : ' Pick A or B to see the final number.'}</small></p>
+    <p><small>Base ${f2(q.base)}${q.crisis ? ' (halved by austerity)' : ''} − interest ${f2(q.interest)} − fuel ${f2(q.fuel)}${d.borrow ? ` + borrowed ${d.borrow}` : ''}${Math.abs(q.eventCash - q.researchCash - q.pactCash + (q.reformed ? G.reformCash : 0)) > 0.005 ? ` ${sign(q.eventCash - q.researchCash - q.pactCash + (q.reformed ? G.reformCash : 0), 1)} from events, shocks and crises` : ''}${q.reformed ? ` − red-tape reform ${f2(G.reformCash)}` : ''}${Math.abs(q.researchCash) > 0.005 ? ` ${sign(q.researchCash, 1)} from research (fees, royalties, sales)` : ''}${Math.abs(q.pactCash) > 0.005 ? ` ${sign(q.pactCash, 1)} from pacts` : ''}${q.inc ? ` − steering ${f2(q.inc)}` : ''}.${d.event ? '' : ' Pick A or B to see the final number.'}</small></p>
     ${d.prefilled ? '<p><small>Prefilled with last year’s split. Adjust as you like.</small></p>' : ''}
     ${BUCKETS.map((b, i) => `<div class="slider"><label for="s${i}">${b}</label><output id="o${i}">${f2(Number(d.spend[i]))}</output>
       <input id="s${i}" type="range" min="0" max="${max}" step="0.05" value="${d.spend[i]}" data-i="${i}">
       <small class="help">${BUCKET_HELP[i]}</small>${i === 4 && lastHadLab < frontier(t) - 3 ? '<small class="down">Your lab is far behind the frontier.</small>' : ''}${i === 1 ? researchPicker(n, d) : ''}</div>`).join('')}
     <div class="meter" id="meter"><div style="width:0"></div></div><p id="meterText"><small></small></p>
     <p class="help"><small>Private investors will also put in about <b>${f2(q.pv)}</b>${q.flight < 1 ? ' (cut by 30%: compute is too low)' : ''}, mostly into ${topPrivate(n, d.target)}.</small></p></div>
-  <details class="card" ${d.borrow || d.target !== 'None' ? 'open' : ''}><summary>4. Borrowing and steering private money (optional)</summary>
+  <details class="card" ${d.borrow || d.target !== 'None' || d.reform ? 'open' : ''}><summary>4. Red tape, borrowing and steering private money (optional)</summary>
+    ${(() => { const r = redOf(A.game, n); return r > G.redFloor + 1e-9 ? `<p><button class="small ${d.reform ? 'on' : ''}" data-act="reform">${d.reform ? 'Cutting red tape (tap to undo)' : 'Cut red tape'}</button> <small>Costs ${G.reformCash} now and ${Math.round(G.reformConf * 100)}% confidence. Red tape falls from ${pct(r)} to ${pct(Math.max(G.redFloor, r - G.reformCut))} this year, so more builds happen now and private investors put in more.</small></p>` : '<p><small>Red tape is already as low as it goes.</small></p>'; })()}
     <p>Borrow this year: <span class="seg">${[0, 1, 2, 3].map((b) => `<button data-act="borrow" data-v="${b}" class="${d.borrow === b ? 'on' : ''}">${b}</button>`).join('')}</span></p>
     <p><small>Borrowing adds to debt for good. Interest comes out of every future budget. Interest plus fuel above ${pct(G.crisisThr)} of your base budget for two years triggers austerity.</small></p>
     <p>Steer private money to: <select data-act="target">${['None', ...BUCKETS].map((b) => `<option ${d.target === b ? 'selected' : ''}>${b}</option>`).join('')}</select></p>
@@ -570,7 +577,7 @@ function resultScreen() {
     <p>${sign(dP)} this year. Bot pace for ${n}: ${f2(parP)} (${h.P >= parP ? '<span class="up">you are ahead</span>' : '<span class="down">you are behind</span>'}).</p>
     ${(() => { const now = ranking(t).indexOf(n), was = ranking(t - 1).indexOf(n), mv = was - now; return `<p class="rank"><b>#${now + 1}</b> of ${COUNTRIES.length} against bot pace${t > 1 && mv ? ` <span class="${mv > 0 ? 'up' : 'down'}">${mv > 0 ? '▲' : '▼'}${Math.abs(mv)}</span>` : ''}</p>`; })()}
     <h3>Why prosperity moved</h3>${flow(n, t)}
-    <h3>Your links</h3>${chain(n, h, p)}
+    <h3>Your links</h3>${chain(n, h, p)}${h.heldOut ? `<p><small>Red tape ${pct(h.red)}${h.reformed ? ' (you cut it this year)' : ''}: ${f2(h.heldOut[0] + h.heldOut[1])} of your builds wait for approval until next year.</small></p>` : ''}
     <details><summary><small>Same change split by where the value went</small></summary><div class="parts">${parts.map(([l, v]) => partRow(l, v, scale)).join('')}</div></details>
     ${worldLine}${crisisHits}${shock}${warns.map(([k, txt]) => `<div class="alert ${k === 'ok' ? '' : k}">${txt}</div>`).join('') || (crisisHits || shock ? '' : '<p class="muted">No warnings.</p>')}
   </div>
@@ -617,7 +624,7 @@ function resultText(n) {
   const r = scoreOf(A.game, n), par = A.par.score[n];
   const owned = Object.values(A.game.bt || {}).filter((x) => x.owner === n).length, held = (A.game.hold?.[n] || []).length;
   const pacts = (A.game.deals || []).filter((x) => x.kind === 'signed' && (x.host === n || x.member === n)).length;
-  return `CHOKEPOINT ${VERSION} | ${n} | ${SCENARIOS[A.game.scenario].label} | score ${f1(r.score)} vs par ${f1(par)} (${sign(r.score - par, 1)}) | goal ${r.goal ? 'met' : 'missed'} | crises ${r.crises} | shocks hit ${r.hits.length} | IP owned ${owned}, held ${held} | pacts ${pacts} | time ${mmss(elapsed())} | events ${A.game.choices[n].join('')}`;
+  return `CHOKEPOINT ${VERSION} | ${n} | ${SCENARIOS[A.game.scenario].label} | score ${f1(r.score)} vs par ${f1(par)} (${sign(r.score - par, 1)}) | goal ${r.goal ? 'met' : 'missed'} | crises ${r.crises} | shocks hit ${r.hits.length} | IP owned ${owned}, held ${held} | pacts ${pacts} | time ${mmss(elapsed())} | red tape ${pct(redOf(A.game, n))} | events ${A.game.choices[n].join('')}`;
 }
 
 function recordRuns() {
@@ -715,6 +722,7 @@ document.addEventListener('click', (ev) => {
   else if (act === 'submit') { submit(A.queue[0]); window.scrollTo(0, 0); }
   else if (act === 'viewer') { A.viewer = v; render(); }
   else if (act === 'help') { A.showHelp = !A.showHelp; save(); render(); }
+  else if (act === 'reform') { const d = A.drafts[A.queue[0]]; d.reform = !d.reform; render(); }
   else if (act === 'next') { if (isOver(A.game)) { A.view = 'end'; save(); render(); } else beginYear(); window.scrollTo(0, 0); }
   else if (act === 'watchNext') { resolveYear(); }
   else if (act === 'again') { setup.scenario = A.game.scenario; setup.seats = { ...A.game.seats }; startGame(); window.scrollTo(0, 0); }

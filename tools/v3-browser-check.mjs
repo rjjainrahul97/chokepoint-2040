@@ -21,6 +21,7 @@ async function playYear(spendShare, opts = {}) {
   for (const id of ids) await page.click(`[data-act="bt"][data-id="${id}"][data-v="${opts.bt || 'license'}"]`);
   if (opts.accept) { const ids2 = await page.$$eval('[data-act="offer"][data-v="yes"]', (els) => els.map((e) => e.dataset.id)); if (ids2[0]) await page.click(`[data-act="offer"][data-id="${ids2[0]}"][data-v="yes"]`); }
   if (opts.track) await page.click(`[data-act="track"][data-v="${opts.track}"]`);
+  if (opts.reform) { await page.evaluate(() => { const d = document.querySelector('details:has([data-act="reform"])'); if (d) d.open = true; }); await page.click('[data-act="reform"]'); }
   if (opts.propose) { await page.evaluate(() => { const d = document.querySelector('details:has(select[data-act="propose"])'); if (d) d.open = true; }); await page.selectOption('select[data-act="propose"]', opts.propose); }
   await page.evaluate((share) => {
     const inputs = [...document.querySelectorAll('input[type=range]')];
@@ -71,7 +72,7 @@ for (let y = 1; y <= 9; y++) {
       if (lastGhost[k] !== now[k]) errors.push(`year ${y}: ${k} meter is ${now[k]}%, ghost promised ${lastGhost[k]}%`);
     }
   }
-  lastGhost = await playYear([0.25, 0.25, 0.2, 0.15, 0, 0.15], { accept: true, track: 'Bio', bt: y % 2 ? 'license' : 'copy', propose: y === 3 ? 'allyfab.Japan.India.3' : null });
+  lastGhost = await playYear([0.25, 0.25, 0.2, 0.15, 0, 0.15], { accept: true, track: 'Bio', bt: y % 2 ? 'license' : 'copy', propose: y === 3 ? 'allyfab.Japan.India.3' : null, reform: y <= 2 });
   if (y === 1) {
     const allClips = await page.evaluate(() => Object.values(window.__chokepointV3.state.papers || {}).flat().map((c) => c.headline));
     if (!allClips.length) errors.push('no clippings');
@@ -98,6 +99,9 @@ if (soloState.bt < 3) errors.push('fewer than 3 breakthroughs landed');
 if (soloState.pacts < 1) errors.push('India signed no pact despite accepting offers');
 const japan = await page.evaluate(() => window.__chokepointV3.state.game.pacts.some((p) => p.type === 'allyfab' && p.member === 'India' && p.from === 4));
 if (!japan) errors.push('solo: proposal to Japan did not create a pact');
+const red = await page.evaluate(() => window.__chokepointV3.state.game.st.India.Red);
+console.log('India red tape after two cuts:', red);
+if (Math.abs(red - 0.1) > 1e-9) errors.push(`red tape cuts did not apply (${red})`);
 
 // Pass-and-play: India and UAE human, energy race; also check resume after reload mid-game.
 // Run it with reduced motion on, so the no-animation path is exercised too.

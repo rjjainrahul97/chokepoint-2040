@@ -1,10 +1,10 @@
 // Rule-based bots for CHOKEPOINT v3. Deterministic: same state, same decision.
 // Each bot has a persona: what the country says it will do versus what it actually does.
 // Rules read only what a human player can see on screen (state, budget preview, next year's warning, world pressure).
-import { BUCKETS, C, DECK, LINKS, LINK_KEYS } from './data.js?v=6';
-import { previewBudget, shockWarning, worldPressure, frontier, crisisMeters, offersOf, stressOf } from './engine.js?v=6';
-import { landing, ownerOf, pendingTracks, BT } from './research.js?v=6';
-import { accepts, PACTS } from './pacts.js?v=6';
+import { BUCKETS, C, DECK, LINKS, LINK_KEYS } from './data.js?v=7';
+import { previewBudget, shockWarning, worldPressure, frontier, crisisMeters, offersOf, stressOf } from './engine.js?v=7';
+import { landing, ownerOf, pendingTracks, BT } from './research.js?v=7';
+import { accepts, PACTS } from './pacts.js?v=7';
 
 // tracks: where each bot aims its research, in order. bt: how it gets a breakthrough it does not own
 // (falls back to `cheap` when the licence is unaffordable or debt stress is high).

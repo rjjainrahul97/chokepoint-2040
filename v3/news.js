@@ -2,9 +2,9 @@
 // Deterministic: the same game always prints the same paper. Satire hits every country.
 // Style guide (from Rahul's ratings, 29 Nov 2026): one line, specific, a twist at the end.
 // What landed: hypocrisy reversals, literal-minded geography, bureaucratic euphemism. What did not: plain cheering.
-import { COUNTRIES, DECK, START_YEAR } from './data.js?v=6';
-import { BT } from './research.js?v=6';
-import { PACTS } from './pacts.js?v=6';
+import { COUNTRIES, DECK, START_YEAR } from './data.js?v=7';
+import { BT } from './research.js?v=7';
+import { PACTS } from './pacts.js?v=7';
 
 export const OUTLETS = {
   bugle: { name: 'Bharat Bugle', city: 'Delhi', home: 'India' },
@@ -100,6 +100,14 @@ const WORLD_NEWS = {
   9: ['albion', 'Seven governments face voters; all seven claim to have won the AI race'],
 };
 const WORLD_EXTRA = {};
+// Cutting red tape, as each home press sees it.
+const REFORM = {
+  India: ['bugle', 'Government cuts red tape; ribbon-cutting ceremony postponed pending approvals'],
+  EU: ['brussels', 'Brussels cuts red tape; new agency created to supervise the cutting'],
+  Indonesia: ['pagi', 'Jakarta cuts red tape, keeps the red'],
+  Australia: ['courier', 'Canberra cuts red tape; inquiry launched into the scissors'],
+  UAE: ['gulf', 'UAE cuts red tape it did not know it had'],
+};
 
 // Breakthroughs: a landing headline, then lines on the owner and on how others got it.
 // {O} owner, {C} the country responding, {B} breakthrough name, {Y} a year that will never come.
@@ -245,6 +253,8 @@ export function frontPage(state, viewer, used = []) {
   if (me.h.crisis && CRISIS[viewer]) take(`crisis.${viewer}.${t}`, CRISIS[viewer][0], CRISIS[viewer][1], viewer, `${viewer} is in a fiscal crisis: base budget halved.`);
   if (me.h.hit && SHOCK[me.h.shock]) for (const [o, h] of SHOCK[me.h.shock].hit) take(`shock.${me.h.shock}.${o}`, o, h, viewer, shockDek(me));
   for (const [o, h] of EVENT[`${viewer}.${t}.${me.ev}`] || []) take(`ev.${viewer}.${t}.${me.ev}.${o}`, o, h, viewer, evDek(me));
+  // Red-tape reform: every government cuts it its own way.
+  if (me.h.reformed && REFORM[viewer]) take(`reform.${viewer}.${t}`, REFORM[viewer][0], REFORM[viewer][1], viewer, `${viewer} cut red tape: more of its builds happen this year, and private investors put in more.`);
   // Breakthroughs: the viewer's own angle (owner, licence, copy...), then the landing itself.
   const fill = (str, o) => str.replace(/\{(\w)\}/g, (m, k) => (o[k] ?? m));
   const landed = Object.entries(state.bt || {}).filter(([, r]) => r.year === t);

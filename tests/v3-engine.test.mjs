@@ -81,8 +81,8 @@ test('v3.1 goal text on screen matches the goal the engine checks', async () => 
 });
 
 test('v3.2 the prosperity flow splits every change exactly into its five drivers', async () => {
-  const { explainChange, DRIVERS } = await import('../v3/engine.js?v=6');
-  const { botDecision } = await import('../v3/bots.js?v=6');
+  const { explainChange, DRIVERS } = await import('../v3/engine.js?v=7');
+  const { botDecision } = await import('../v3/bots.js?v=7');
   for (const sc of ['calm', 'race']) {
     let s = newGame({ scenario: sc, seats: {} });
     while (s.turn <= 9) { const d = {}; for (const n of COUNTRIES) d[n] = botDecision(s, n); s = resolveTurn(s, d); }

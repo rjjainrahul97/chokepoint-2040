@@ -24,6 +24,7 @@ You win by fixing your binding constraint, getting AI used across your economy, 
   - a world event every year, timed from research (AI agents, ransomware, quantum scare, small reactors, water shortages, brain-cell computers)
   - shocks forecast a year ahead
   - crisis meters for debt, energy, water and cyber that turn into crises when full
+- **Red tape and the sovereign lab:** India and the EU lose builds and private money to approvals unless they spend to cut red tape. A modest sovereign lab that serves home users pays; a frontier race does not.
 - **Breakthroughs:** six land on a researched timeline from 2029 (cyber defence, an AI-designed drug, AI research agents, cheap desalination, factory-built reactors, brain-cell computers), with fusion as a long shot. Funding pulls them forward; the top funder owns the IP and earns royalties. Everyone else licenses, copies (generics style, which angers the owner), co-develops or skips. Selling at scale needs factories: your own, China's or Japan's.
 - **Pacts:** the US (chips), China (factories), energy sellers and buyers, the EU (talent) and Japan (water tech, allied factories) offer 3-year deals with strings. You can propose one a year; breaking one costs you and brings worse terms.
 - **Stated and real behaviour:** bots say one thing and do another, like real governments.

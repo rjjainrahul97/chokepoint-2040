@@ -123,6 +123,7 @@ The original brief, kept for reference:
   - speed: explanations fold away from 2029 (a Help button brings them back); breakthrough and pact results show a summary line with details folded
   - measured at 390x844: the turn screen averages 3,101 px, down from 3,485 (11% shorter); results hold at about 3,170 px because the flow chart replaces what the folds saved
   - every animation is under 800 ms, never blocks a tap, and switches off with the phone's reduce-motion setting
+- **Done 1 Dec 2026 (thesis gaps Rahul asked to close):** red tape as a standing drag with a paid cut, and a sovereign lab that earns from home adoption below the frontier. India's real hand now includes a 10% sovereign lab.
 - **Still open:** recalibration and the 3-player playtest. Human time is unmeasured.
 - **Original brief:**
 - **Speed:**

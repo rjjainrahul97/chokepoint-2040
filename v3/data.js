@@ -15,25 +15,25 @@ export const START_YEAR = 2027;
 // Chips cost the least for the US and its close allies, the most under export controls.
 // chipCap: the most chip points a country can buy in a year (export-licence quota).
 export const C = {
-  India: { chipCap: 1.0, d: 0.40, N: 8, pref: [0.30, 0.10, 0.05, 0.40, 0.10, 0.05], Power0: 2, Grid0: 6, Water0: 2, DC0: 6, Chip0: 4,
+  India: { red: 0.3, chipCap: 1.0, d: 0.40, N: 8, pref: [0.30, 0.10, 0.05, 0.40, 0.10, 0.05], Power0: 2, Grid0: 6, Water0: 2, DC0: 6, Chip0: 4,
     cost: [1.5, 1.5, 2.5, 1.0, 2.5], Talent0: 5, TalCap: 10, leak0: 0.10, Innov0: 3, Lab0: 4, Adopt0: 0.157,
     Debt0: 6, Rate0: 0.07, E: 8, importDep: 0.6, exportGain: 0.0, H0: 3 },
-  UAE: { chipCap: 1.0, d: 0.75, N: 14, pref: [0.40, 0.10, 0.10, 0.20, 0.10, 0.10], Power0: 10, Grid0: 10, Water0: 2, DC0: 4, Chip0: 3,
+  UAE: { red: 0.05, chipCap: 1.0, d: 0.75, N: 14, pref: [0.40, 0.10, 0.10, 0.20, 0.10, 0.10], Power0: 10, Grid0: 10, Water0: 2, DC0: 4, Chip0: 3,
     cost: [1.5, 1.0, 2.0, 1.0, 2.0], Talent0: 5, TalCap: 6, leak0: 0.025, Innov0: 2, Lab0: 4, Adopt0: 0.64,
     Debt0: 1, Rate0: 0.03, E: 3, importDep: 0.0, exportGain: 0.3, H0: 8 },
-  EU: { chipCap: 1.5, d: 0.30, N: 14, pref: [0.25, 0.20, 0.10, 0.27, 0.15, 0.03], Power0: 6, Grid0: 4, Water0: 7, DC0: 6, Chip0: 6,
+  EU: { red: 0.3, chipCap: 1.5, d: 0.30, N: 14, pref: [0.25, 0.20, 0.10, 0.27, 0.15, 0.03], Power0: 6, Grid0: 4, Water0: 7, DC0: 6, Chip0: 6,
     cost: [2.5, 2.5, 1.5, 1.2, 2.0], Talent0: 7, TalCap: 9, leak0: 0.05, Innov0: 6, Lab0: 5, Adopt0: 0.30,
     Debt0: 12, Rate0: 0.03, E: 9, importDep: 0.55, exportGain: 0.0, H0: 4 },
-  Indonesia: { chipCap: 0.8, d: 0.50, N: 6, pref: [0.35, 0.05, 0.10, 0.35, 0.05, 0.10], Power0: 2, Grid0: 4, Water0: 4, DC0: 4, Chip0: 3,
+  Indonesia: { red: 0.2, chipCap: 0.8, d: 0.50, N: 6, pref: [0.35, 0.05, 0.10, 0.35, 0.05, 0.10], Power0: 2, Grid0: 4, Water0: 4, DC0: 4, Chip0: 3,
     cost: [1.2, 1.5, 1.5, 1.0, 2.5], Talent0: 4, TalCap: 8, leak0: 0.10, Innov0: 1.5, Lab0: 2, Adopt0: 0.12,
     Debt0: 3, Rate0: 0.065, E: 6, importDep: 0.0, exportGain: 0.15, H0: 4 },
-  Australia: { chipCap: 1.5, d: 0.35, N: 8, pref: [0.35, 0.15, 0.10, 0.25, 0.05, 0.10], Power0: 8, Grid0: 6, Water0: 8, DC0: 6, Chip0: 7,
+  Australia: { red: 0.15, chipCap: 1.5, d: 0.35, N: 8, pref: [0.35, 0.15, 0.10, 0.25, 0.05, 0.10], Power0: 8, Grid0: 6, Water0: 8, DC0: 6, Chip0: 7,
     cost: [1.2, 1.5, 1.5, 1.0, 1.8], Talent0: 5, TalCap: 7, leak0: 0.05, Innov0: 3, Lab0: 2, Adopt0: 0.30,
     Debt0: 3, Rate0: 0.04, E: 4, importDep: 0.0, exportGain: 0.25, H0: 6 },
-  US: { chipCap: 3.0, d: 0.15, N: 16, pref: [0.20, 0.30, 0.05, 0.10, 0.30, 0.05], Power0: 10, Grid0: 4, Water0: 6, DC0: 10, Chip0: 9,
+  US: { red: 0.15, chipCap: 3.0, d: 0.15, N: 16, pref: [0.20, 0.30, 0.05, 0.10, 0.30, 0.05], Power0: 10, Grid0: 4, Water0: 6, DC0: 10, Chip0: 9,
     cost: [2.0, 3.0, 2.0, 1.2, 1.2], Talent0: 10, TalCap: 10, leak0: 0.0, Innov0: 8, Lab0: 10, Adopt0: 0.283,
     Debt0: 24, Rate0: 0.04, E: 10, importDep: 0.1, exportGain: 0.0, H0: 7 },
-  China: { chipCap: 0.6, d: 0.70, N: 16, pref: [0.35, 0.25, 0.10, 0.10, 0.15, 0.05], Power0: 6, Grid0: 10, Water0: 6, DC0: 8, Chip0: 5,
+  China: { red: 0.05, chipCap: 0.6, d: 0.70, N: 16, pref: [0.35, 0.25, 0.10, 0.10, 0.15, 0.05], Power0: 6, Grid0: 10, Water0: 6, DC0: 8, Chip0: 5,
     cost: [1.0, 1.0, 1.5, 0.8, 3.0], Talent0: 9, TalCap: 10, leak0: 0.05, Innov0: 7, Lab0: 8, Adopt0: 0.20,
     Debt0: 12, Rate0: 0.03, E: 10, importDep: 0.25, exportGain: 0.0, H0: 6 },
 };
@@ -46,6 +46,11 @@ export const G = {
   rdPower: 0.7, rowE0: 6.0, rowEstep: 1.0, supE0: 12, supEstep: 0.4, aiEnergy: 0.3, mCoef: 2.0, fuelCoef: 0.4,
   erosion: 1.0, hedgeCoef: 0.8, hedgePower: 1.0, hedgeDemand: 0.5, buildDemand: 0.4, poach: 0.004, crisisThr: 0.6, crisisCut: 0.5,
   crisisConf: 0.1, flightThr: 2.5, flightFrom: 4, flightMult: 0.7, taiwanSize: 3.0, taiwanTurn: 7,
+  // v3.2.4 [ASM]: red tape holds a share (k.red) of infrastructure and lab money in approvals for a year, and delays
+  // cost a quarter of it (redLoss); it also keeps private investors away (redPrivate x red); cutting it
+  // costs cash and confidence. A lab below the frontier still earns from home adoption ("sovereign models") once it
+  // reaches sovShare of the frontier.
+  reformCut: 0.1, reformCash: 0.5, reformConf: 0.02, redFloor: 0.05, redLoss: 0.25, redPrivate: 0.5, sovRate: 0.12, sovShare: 0.4,
 };
 
 export const SCENARIOS = {
@@ -89,7 +94,7 @@ export const BUCKET_HELP = [
   'Bets on new ideas. Returns are slow and uncertain, but innovation compounds.',
   'Keeps researchers at home and trains more. Stops the talent leak.',
   'Gets businesses and government using AI. Value even on rented compute.',
-  'Builds a frontier lab. It only earns once it reaches the frontier.',
+  'Builds an AI lab. At the frontier it earns frontier rent; below it, a lab at 40% of the frontier earns as a sovereign model for home users. Needs talent and compute.',
   'Nuclear, storage and long-term fuel deals. Comes online after 2 years.',
 ];
 

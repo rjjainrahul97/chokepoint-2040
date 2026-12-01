@@ -1,9 +1,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { newGame, resolveTurn, previewBudget, offersOf, answerTo, proposable } from '../v3/engine.js?v=6';
-import { botDecision } from '../v3/bots.js?v=6';
-import { COUNTRIES, PLAYABLE } from '../v3/data.js?v=6';
-import { PACTS, BREAK, WORSE } from '../v3/pacts.js?v=6';
+import { newGame, resolveTurn, previewBudget, offersOf, answerTo, proposable } from '../v3/engine.js?v=7';
+import { botDecision } from '../v3/bots.js?v=7';
+import { COUNTRIES, PLAYABLE } from '../v3/data.js?v=7';
+import { PACTS, BREAK, WORSE } from '../v3/pacts.js?v=7';
 
 const none = { accept: [], break: [], propose: null };
 // Human seats play the bot's budget but answer pacts with `pacts(s, n)` (default: decline everything).

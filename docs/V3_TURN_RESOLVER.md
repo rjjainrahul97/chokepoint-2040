@@ -141,6 +141,14 @@ Each country's bot narrowly misses its own goal, so the goals are stretch target
 - **Bots** accept by persona: India stays non-aligned; the UAE and Australia take US chips; Indonesia takes Chinese factories unless it is short of chips; everyone takes energy when it is getting tight.
 - **On screen:** a map of running pacts, and newspaper lines on hypocrisy (a country that signed a pact scolding the next one to sign it).
 
+**Red tape and the sovereign lab** (v3.2.4, 1 Dec 2026) [ASM]
+- **Red tape:** each country holds a share of its infrastructure and lab money in approvals for a year: India and the EU 30%, Indonesia 20%, Australia and the US 15%, the UAE and China 5%. A quarter of held money is lost to delays, and private investors put in less (half the red-tape rate). This is the second half of India's double whammy: little money and heavy regulation.
+- **Cut red tape:** an optional action costing 0.5 and 2% confidence that lowers red tape by 10 points (floor 5%). Bots never cut it, so par keeps the drag.
+- **Sovereign lab:** a lab below the frontier now earns from home adoption once it reaches 40% of the frontier (local, good-enough models). A frontier race still loses; a small sovereign lab is a real option.
+- **Measured in Calm:**
+  - India: no lab 241, a 10% sovereign-lab slice 264, early red-tape cuts 271, the all-in lab race 156.
+  - EU: early red-tape cuts take it from 268 to 290.
+
 **Failure states**
 - **Fiscal crisis:** debt stress above the line two years running halves the base budget.
 - **Investor flight:** compute below 2.5 from 2030 cuts private money by 30%.
@@ -163,6 +171,7 @@ Each country's bot narrowly misses its own goal, so the goals are stretch target
 - **Research:** breakthroughs land within a year of their base year, at least three per game; funding pulls one forward and the top funder owns it; an unfunded one slips; each response costs what the screen says; owners earn royalties; copying from the US cuts chip quota; every bot takes up breakthroughs.
 - **Pacts:** every playable country gets at least two offers per game; accepting changes both sides' numbers from next year; breaking costs confidence and cash and brings worse terms; bots answer proposals by rule; the chip and factory pacts exclude each other; a proposal to another human arrives next year; bots never sign for a human seat.
 - **Goals:** the on-screen goal text matches the rule the engine checks.
+- **Sovereign lab and red tape:** for India, a small sovereign lab beats no lab and the all-in lab race still loses by 20+; India's builds wait a year at its red-tape rate; three early cuts pay for themselves; bots never cut red tape.
 - **Prosperity flow:** each year's change splits exactly into its five drivers (compute, adoption, innovation, lab, frontier moving), for every country and year.
 
 `tools/v3-browser-check.mjs` plays a solo game and a pass-and-play race in Chrome at phone size, including reload and resume, answering breakthroughs, accepting offers, proposing a pact to Japan, and checking that India's proposal reaches the UAE player. It also checks the chain, the flow chart, the ranked league and the meter ghost bars, confirms each ghost forecast against the next year's real meter, and runs the pass-and-play game with reduced motion.
