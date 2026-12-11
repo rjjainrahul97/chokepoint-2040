@@ -69,3 +69,24 @@ test('v3.2 bots react to dangerous meters', () => {
   assert.ok(hit.dec.India.spend[5] > 0, 'India bot should buy energy security');
   assert.ok(hit.dec.India.why.some((w) => w.includes('blackout risk')), hit.dec.India.why.join('; '));
 });
+
+// v4.1 weak-spot pressure: off by default; on, a seat that neglects its matching budget line gets the
+// crisis, and a seat that funds it does not.
+import * as V41E from '../v3/engine.js?v=7';
+import { botDecision as V41bot } from '../v3/bots.js?v=7';
+import { COUNTRIES as V41C } from '../v3/data.js?v=7';
+import { PRESSURE, pressureOf, guardFrom } from '../v3/world.js?v=7';
+test('v4.1 weak-spot pressure: rises from 2029, cancelled by the matching budget line', () => {
+  assert.equal(pressureOf('US', 2, []).v, 0);
+  assert.ok(Math.abs(pressureOf('US', 9, []).v - PRESSURE.rise * 7) < 1e-9);
+  assert.equal(guardFrom([PRESSURE.need, PRESSURE.need]), 1);
+  assert.equal(pressureOf('US', 9, [PRESSURE.need, PRESSURE.need]).v, 0);
+  assert.equal(V41E.newGame({ scenario: 'calm', seats: {} }).opts.pressure, false);
+  const play = (line) => { let s = V41E.newGame({ scenario: 'calm', seats: { US: 'human' }, rules: { profiles: true, recovery: true, pressure: true } }); let cyber = 0;
+    while (!V41E.isOver(s)) { const d = {}; for (const n of V41C) d[n] = V41bot(s, n);
+      const b = d.US.spend.reduce((a, x) => a + x, 0); d.US.spend = d.US.spend.map((x, i) => (i === 1 ? (line ? b * 0.6 : 0) : (line ? x * 0.4 : x)));
+      s = V41E.resolveTurn(s, d); cyber += (s.hist.US.at(-1).crises || []).filter((c) => c === 'cyber').length; }
+    return cyber; };
+  assert.ok(play(false) >= 1, 'US with no R&D gets a cyber crisis');
+  assert.equal(play(true), 0, 'US funding R&D avoids it');
+});

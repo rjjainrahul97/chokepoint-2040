@@ -6,8 +6,9 @@ Newest first. Board game = `board/`. Earlier releases have detailed build cards 
 - Five balance fixes: random rival pace, Defend worth 1.0 a year, rival catch-up, rival summit proposals, harsher Energy race.
 - Crisis profiles: every country has a named weak spot, shown in its plan (Rahul, 11 Dec: uneven crises are a feature).
 - Recovery after a crisis: half the damage returns next year, then that meter reads 30% lower for two years.
+- Weak-spot pressure: from 2029 the weak spot rises 0.2 a year unless you fund its budget line (Rahul, 11 Dec: add pressure first).
 - Engine: both are opt-in rules in `v3/` (`newGame({ rules })`), off for the v3.2 playtest. New smoke test: crisis-recovery.
-- Waiting on Rahul's yes to publish. See docs/BALANCE_LOG.md run 3.
+- Waiting on Rahul's yes to publish. See docs/BALANCE_LOG.md runs 3 and 4.
 
 ## Board v4.0, 11 Dec 2026: one repo
 - The board game's source, build, tests and balance runner moved here from a Claude project folder (`board/`).

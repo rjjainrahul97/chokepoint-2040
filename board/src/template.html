@@ -636,7 +636,8 @@ let SG = null, SCN = 'calm', PARS = {};
 const f1 = (x) => (Math.round(x * 10) / 10).toFixed(1), f2 = (x) => Number(x).toFixed(2), pct = (x) => `${Math.round(x * 100)}%`;
 const sgn = (x, d = 1) => `${x >= 0 ? '+' : '−'}${Math.abs(x).toFixed(d)}`;
 const yr = (t) => 2026 + t;
-const RULES41 = { profiles: true, recovery: true };   // v4.1: each country's crisis profile, and recovery after a crisis
+const RULES41 = { profiles: true, recovery: true, pressure: true };   // v4.1: crisis profile, recovery after a crisis, rising pressure on the weak spot
+const GUARD_TEXT = { energy: 'Energy security', water: 'Infrastructure', cyber: 'R&D' };
 const BUCKET_SHORT = ['Infrastructure', 'R&D', 'Talent', 'Adoption', 'Frontier lab', 'Energy security'];
 function parFor(scn) {   // an all-bot game: par is what a bot would do in each seat
   if (PARS[scn]) return PARS[scn];
@@ -691,7 +692,7 @@ function metersHTML(ghost) {
   return `<div class="meters4">${METERS4.map(([k, l]) => { const g = ghost?.m?.[k];
     return `<div class="m4c ${cool(k) ? 'cool' : tone(m[k])}"><b>${pct(m[k])}</b><small>${l}${cool(k) ? ' · safe' : ''}</small><span class="mt"><i class="ml"></i>${g === undefined ? '' : `<i class="mg ${tone(g)}" style="width:${Math.min(100, g / 1.25 * 100)}%"></i>`}<i class="mn" style="width:${Math.min(100, m[k] / 1.25 * 100)}%"></i></span>${g === undefined ? '' : `<small class="${g >= 1 && !cool(k, ghost.cool, t + 1) ? 'down' : ''}">next ${cool(k, ghost.cool, t + 1) ? 'safe' : pct(g)}</small>`}</div>`; }).join('')}</div>
     <p><small>Crisis meters. Energy, water or cyber at 100% (the white line) at the start of a year means that crisis hits that year${t < SIM.CRISIS_FROM ? ` (none before ${yr(SIM.CRISIS_FROM)})` : ''}. Debt above 100% two years running means austerity: your base budget halves. "Next" is next year on this plan.</small></p>
-    <p><small><b>${P}'s weak spot: ${SIM.CRISES[SIM.CRISIS_PROFILE[P].weak].label.toLowerCase()}</b>, because of ${esc(SIM.CRISIS_PROFILE[P].why)}. After any crisis you recover: half the damage comes back the next year, and that meter reads 30% lower for two years.</small></p>` +
+    <p><small><b>${P}'s weak spot: ${SIM.CRISES[SIM.CRISIS_PROFILE[P].weak].label.toLowerCase()}</b>, because of ${esc(SIM.CRISIS_PROFILE[P].why)}. From 2029 this meter rises ${Math.round(SIM.PRESSURE.rise*100)} points more each year. Put ${Math.round(SIM.PRESSURE.need*100)}% of your budget on ${GUARD_TEXT[SIM.CRISIS_PROFILE[P].weak]} each year to cancel it; less cancels part (now +${Math.round(SIM.pressureOf(P, SG.turn, SG.rec[P].guard || []).v*100)}%). After any crisis you recover: half the damage comes back the next year, and that meter reads 30% lower for two years.</small></p>` +
     (ghost ? METERS4.filter(([k]) => k !== 'fiscal' && ghost.m[k] >= 1 && !cool(k, ghost.cool, t + 1)).map(([k, l]) => `<div class="alert bad"><b>${l} crisis next year on this plan.</b> Fix: ${SIM.CRISES[k].fix}.</div>`).join('') : '');
 }
 function shockHTML() {

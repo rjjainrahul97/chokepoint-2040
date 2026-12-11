@@ -5,6 +5,33 @@ Method: `board/tools/run-sim.cjs` plays 25,088 games (7 countries x 2 scenarios 
 with random card choices. Plan styles: adviser (bot plan), tuned (adviser plus crisis avoidance), random, ignore (no spending).
 Weight 0.1 = economy points count as (score - bot pace) / 10 in the standings.
 
+## Run 4, 11 Dec 2026: weak-spot pressure (branch `balance-fixes`, not published)
+Rahul picked "add pressure first". 25,088 games, 0 errors, profiles + recovery + pressure on; compared with run 3 (on).
+First try (pressure cancelled by the stat itself) failed: every country got a crisis in 100% of games, even with the best
+plan, because China's and the US's water and power links reach 10 anyway. Second try (cancelled by public money on the
+matching budget line) kept. Files: /mnt/project-files/chokepoint-v4-sim/merged/run4/.
+
+| Player seat | Crises a game, run 3 | Run 4 | Run 4 with the adviser plan | Run 4, no spending |
+|---|---|---|---|---|
+| US | 0.00 | 0.74 | 0.00 | 2.0 |
+| China | 0.00 | 1.17 | 1.0 (tuned plan 0) | 2.0 |
+| Australia | 0.00 | 1.17 | 0.00 | 3.0 |
+| UAE | 0.12 | 1.53 | 1.0 | 2.0 |
+| Indonesia | 0.49 | 1.00 | 0.00 | 2.0 |
+| EU | 0.69 avg | 1.30 avg | 0.5 | 2.5 |
+| India | 1.68 avg | 2.86 avg | 2.0 | 4.0 |
+
+| Measure | Run 3 | Run 4 |
+|---|---|---|
+| Field winner range (any seat) | 13 to 16% | 13 to 16% |
+| Player catch-up (bottom two in 2029 to top three) | 20% | 18% |
+| Win rate: adviser / tuned / random / no spending | 38 / 42 / 14 / 11% | 39 / 44 / 14 / 9% |
+| Mean rank US / China / Australia | 1.89 / 1.92 / 1.99 | 1.97 / 1.90 / 2.08 |
+
+Findings: every country now gets its own crisis when it neglects its weak spot, and a good plan avoids most of them.
+Planning matters a little more (tuned 44%, no spending 9%). Bot seats: China and UAE get one water crisis a game; US and
+Australia bots fund R&D enough to stay safe. UAE still gets one water crisis even with the tuned plan.
+
 ## Run 3, 11 Dec 2026: crisis profiles and recovery (branch `balance-fixes`, not published)
 25,088 games each way, 0 errors. Same five fixes; profiles and recovery off, then on. Comeback report: `board/tools/comeback.py`.
 

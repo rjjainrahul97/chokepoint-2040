@@ -71,16 +71,27 @@ export const RECOVERY = {
   cyber: { fx: [['Cash', 0.75], ['Conf', 0.05]], text: 'insurance pay-outs and rebuilt systems' },
 };
 export const LESSON = 0.7, LESSON_YEARS = 2;
+// Weak-spot pressure (opt-in): from 2029 each country's weak-spot meter rises every year, so every
+// country must defend its weak spot. Public money on the matching budget line (energy security for
+// energy, infrastructure for water, R&D for cyber), averaged over the last two years, cancels it:
+// `need` a year cancels all of it. Private money does not count: defence is a government choice.
+export const PRESSURE = { from: 3, rise: 0.2, need: 0.5 };
+export const GUARD_LINE = { energy: 5, water: 0, cyber: 1 };
+export const guardFrom = (spent = []) => Math.min(1, ((spent.at(-1) || 0) + (spent.at(-2) || 0)) / (2 * PRESSURE.need));
+export const pressureOf = (n, t, spent = []) => { const c = CRISIS_PROFILE[n]?.weak;
+  return c ? { c, v: PRESSURE.rise * Math.max(0, t - PRESSURE.from + 1) * (1 - guardFrom(spent)), guard: guardFrom(spent) } : { c: null, v: 0, guard: 0 }; };
 
-export function meters({ n, s, Gp, t, stress, crisisThr, pendingH = 0, profiles = false, lessons = {} }) {
+export function meters({ n, s, Gp, t, stress, crisisThr, pendingH = 0, profiles = false, lessons = {}, pressure = false, guardSpent = [] }) {
   const k = C[n], x = { energy: 1, water: 1, cyber: 1, ...((profiles ? CRISIS_PROFILE[n]?.exp : EXPOSURE[n]) || {}) };
   for (const c of Object.keys(lessons)) if (lessons[c] >= t) x[c] *= LESSON;
   // Energy security already contracted (paid for, not yet online) counts half: markets see it coming.
   const H = Math.min(10, s.H + 0.5 * pendingH);
-  return {
+  const out = {
     fiscal: stress / crisisThr,
     energy: x.energy * (Math.max(0, Gp - 1) * k.importDep * (1 - H / 10) * 2.6 + Math.max(0, 4 - s.Power) / 4 * 0.9),
     water: x.water * (Math.max(0, (5 - s.Water) / 5) * (0.7 + 0.6 * s.Adopt) + (t >= 6 ? 0.35 : 0)),
     cyber: x.cyber * (1 - (s.Shield || 0)) * (s.Adopt * (1 - Math.min(1, s.Innov / 10)) * 1.4 + (t >= 2 ? 0.1 : 0) + (t >= 4 && s.Innov < 6 ? 0.25 : 0)),
   };
+  if (pressure) { const p = pressureOf(n, t, guardSpent); if (p.c) out[p.c] += p.v * (lessons[p.c] >= t ? LESSON : 1); }
+  return out;
 }

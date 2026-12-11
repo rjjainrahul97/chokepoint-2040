@@ -6,7 +6,7 @@
 // pacts (pacts.js). Everything a country can be charged this year is known at the start of the year, so the
 // budget preview still equals the resolved budget.
 import { COUNTRIES, BOT_ONLY, BUCKETS, LINKS, TURNS, C, G, DECK, SHOCKS, VARS, SCENARIOS } from './data.js?v=7';
-import { WORLD, CRISES, CRISIS_FROM, RECOVERY, LESSON_YEARS, meters, worldEvent } from './world.js?v=7';
+import { WORLD, CRISES, CRISIS_FROM, RECOVERY, LESSON_YEARS, CRISIS_PROFILE, GUARD_LINE, meters, worldEvent } from './world.js?v=7';
 import { TRACKS, BT, landing, ownerOf, responseEffects, KIND_FACTOR, COPY, CODEV, ROYALTY_YEARS, SCALE_YEARS, ROUTE } from './research.js?v=7';
 import { BREAK, pactEffects, routeOf, offersFor, proposable, accepts, makePact, counterpart, activePacts, PACTS } from './pacts.js?v=7';
 
@@ -82,7 +82,7 @@ export function newGame({ scenario = 'calm', seats = { India: 'human' }, rules =
   seats = Object.fromEntries(COUNTRIES.map((n) => [n, seats[n] === 'human' && !BOT_ONLY.includes(n) ? 'human' : 'bot']));
   const rowMult = (SCENARIOS[scenario] || SCENARIOS.calm).rowMult;
   const state = { version: VERSION, scenario, rowMult, turn: 1, seats: { ...seats }, supplyBonus: 0, cool: {}, learned: {},
-    opts: { profiles: !!rules.profiles, recovery: !!rules.recovery },
+    opts: { profiles: !!rules.profiles, recovery: !!rules.recovery, pressure: !!rules.pressure },
     choices: {}, st: {}, hist: {}, rec: {}, boostAdded: {}, log: [],
     rd: {}, track: {}, bt: {}, hold: {}, sched: {}, pacts: [], inbox: {}, deals: [] };
   for (const n of COUNTRIES) {
@@ -204,7 +204,7 @@ export function crisisMeters(state, n, t = state.turn) {
   const rec = state.rec[n];
   return meters({ n, s: state.st[n], Gp: worldPressure(state, t), t, stress: rec.stress.at(-1), crisisThr: G.crisisThr,
     pendingH: G.hedgeCoef * (rec.Ehedge.at(-1) + rec.Ehedge.at(-2)), profiles: !!state.opts?.profiles,
-    lessons: state.opts?.recovery ? state.learned?.[n] || {} : {} });
+    lessons: state.opts?.recovery ? state.learned?.[n] || {} : {}, pressure: !!state.opts?.pressure, guardSpent: rec.guard || [] });
 }
 
 export function shockWarning(n, t) {
@@ -234,6 +234,7 @@ export function resolveTurn(prev, decisions) {
     const E = spend.map((x, i) => x * scale * (1 - 0.25 * k.d) + q.pv * w[i]);
     pre[n] = { ...q, target, borrow, spend, spent, scale, E, w, track };
     state.rec[n].Etal.push(E[2]);
+    { const wk = CRISIS_PROFILE[n]?.weak; (state.rec[n].guard ||= []).push(wk ? (spend[GUARD_LINE[wk]] || 0) * scale / Math.max(0.5, q.budget) : 0); }
   }
   const report = { turn: t, Gp, crowd, countries: {} };
   for (const n of COUNTRIES) { // pass 2: stocks and outcomes

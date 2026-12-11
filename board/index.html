@@ -635,16 +635,49 @@ const CRISES = {
 // groundwater, Australia's exposed online economy, the Gulf's water. 1 = average exposure.
 const EXPOSURE = { EU: { energy: 2.2 }, Indonesia: { energy: 1.3, water: 2.0 }, Australia: { cyber: 1.25 }, UAE: { water: 1.1 } };
 
-function meters({ n, s, Gp, t, stress, crisisThr, pendingH = 0 }) {
-  const k = C[n], x = { energy: 1, water: 1, cyber: 1, ...(EXPOSURE[n] || {}) };
+// Crisis profiles (opt-in, used by the board from v4.1): every country has one named weak spot, so each faces
+// different crises. India's energy exposure already comes from its fuel imports, so it needs no extra multiplier. [ASM]
+const CRISIS_PROFILE = {
+  US: { weak: 'cyber', why: 'the largest online economy to attack', exp: { cyber: 1.3 } },
+  China: { weak: 'water', why: 'a dry north, where much of its industry and compute sits', exp: { water: 1.4 } },
+  EU: { weak: 'energy', why: 'it imports most of its gas', exp: { energy: 2.2 } },
+  India: { weak: 'energy', why: 'it imports most of its oil and gas', exp: {} },
+  UAE: { weak: 'water', why: 'almost every litre comes from desalination', exp: { water: 1.4 } },
+  Indonesia: { weak: 'water', why: "Jakarta's sinking groundwater and Java's thin grid", exp: { energy: 1.3, water: 2.0 } },
+  Australia: { weak: 'cyber', why: 'an exposed online economy', exp: { cyber: 1.25 } },
+};
+
+// Recovery (opt-in): the year after a crisis, half the main damage comes back and confidence bounces; for the two
+// years after that, the same meter reads 30% lower (lessons learned). This is the comeback after a crisis. [ASM]
+const RECOVERY = {
+  energy: { fx: [['Power', 0.75], ['Conf', 0.05]], text: 'emergency power build-out' },
+  water: { fx: [['DC', 0.5], ['Conf', 0.05]], text: 'water recycling for data centres' },
+  cyber: { fx: [['Cash', 0.75], ['Conf', 0.05]], text: 'insurance pay-outs and rebuilt systems' },
+};
+const LESSON = 0.7, LESSON_YEARS = 2;
+// Weak-spot pressure (opt-in): from 2029 each country's weak-spot meter rises every year, so every
+// country must defend its weak spot. Public money on the matching budget line (energy security for
+// energy, infrastructure for water, R&D for cyber), averaged over the last two years, cancels it:
+// `need` a year cancels all of it. Private money does not count: defence is a government choice.
+const PRESSURE = { from: 3, rise: 0.2, need: 0.5 };
+const GUARD_LINE = { energy: 5, water: 0, cyber: 1 };
+const guardFrom = (spent = []) => Math.min(1, ((spent.at(-1) || 0) + (spent.at(-2) || 0)) / (2 * PRESSURE.need));
+const pressureOf = (n, t, spent = []) => { const c = CRISIS_PROFILE[n]?.weak;
+  return c ? { c, v: PRESSURE.rise * Math.max(0, t - PRESSURE.from + 1) * (1 - guardFrom(spent)), guard: guardFrom(spent) } : { c: null, v: 0, guard: 0 }; };
+
+function meters({ n, s, Gp, t, stress, crisisThr, pendingH = 0, profiles = false, lessons = {}, pressure = false, guardSpent = [] }) {
+  const k = C[n], x = { energy: 1, water: 1, cyber: 1, ...((profiles ? CRISIS_PROFILE[n]?.exp : EXPOSURE[n]) || {}) };
+  for (const c of Object.keys(lessons)) if (lessons[c] >= t) x[c] *= LESSON;
   // Energy security already contracted (paid for, not yet online) counts half: markets see it coming.
   const H = Math.min(10, s.H + 0.5 * pendingH);
-  return {
+  const out = {
     fiscal: stress / crisisThr,
     energy: x.energy * (Math.max(0, Gp - 1) * k.importDep * (1 - H / 10) * 2.6 + Math.max(0, 4 - s.Power) / 4 * 0.9),
     water: x.water * (Math.max(0, (5 - s.Water) / 5) * (0.7 + 0.6 * s.Adopt) + (t >= 6 ? 0.35 : 0)),
     cyber: x.cyber * (1 - (s.Shield || 0)) * (s.Adopt * (1 - Math.min(1, s.Innov / 10)) * 1.4 + (t >= 2 ? 0.1 : 0) + (t >= 4 && s.Innov < 6 ? 0.25 : 0)),
   };
+  if (pressure) { const p = pressureOf(n, t, guardSpent); if (p.c) out[p.c] += p.v * (lessons[p.c] >= t ? LESSON : 1); }
+  return out;
 }
 
 // ---- research.js ----
@@ -1010,10 +1043,12 @@ function metric(name, s, interest) {
     Adopt: s.Adopt, Always: 0 }[name];
 }
 
-function newGame({ scenario = 'calm', seats = { India: 'human' } } = {}) {
+// rules: opt-in features off by default (the v3.2 playtest keeps them off): { profiles, recovery } (board v4.1).
+function newGame({ scenario = 'calm', seats = { India: 'human' }, rules = {} } = {}) {
   seats = Object.fromEntries(COUNTRIES.map((n) => [n, seats[n] === 'human' ? 'human' : 'bot']));
   const rowMult = (SCENARIOS[scenario] || SCENARIOS.calm).rowMult;
-  const state = { version: VERSION, scenario, rowMult, turn: 1, seats: { ...seats }, supplyBonus: 0, cool: {},
+  const state = { version: VERSION, scenario, rowMult, turn: 1, seats: { ...seats }, supplyBonus: 0, cool: {}, learned: {},
+    opts: { profiles: !!rules.profiles, recovery: !!rules.recovery, pressure: !!rules.pressure },
     choices: {}, st: {}, hist: {}, rec: {}, boostAdded: {}, log: [],
     rd: {}, track: {}, bt: {}, hold: {}, sched: {}, pacts: [], inbox: {}, deals: [] };
   for (const n of COUNTRIES) {
@@ -1028,6 +1063,7 @@ function newGame({ scenario = 'calm', seats = { India: 'human' } } = {}) {
     state.boostAdded[n] = [];
     state.choices[n] = [];
     state.cool[n] = { energy: 0, water: 0, cyber: 0 };
+    state.learned[n] = { energy: 0, water: 0, cyber: 0 };
     state.rd[n] = Object.fromEntries(TRACKS.map((tr) => [tr, 0]));
     state.track[n] = 'AI';
     state.hold[n] = [];
@@ -1132,7 +1168,8 @@ function answerTo(state, n, o) {
 function crisisMeters(state, n, t = state.turn) {
   const rec = state.rec[n];
   return meters({ n, s: state.st[n], Gp: worldPressure(state, t), t, stress: rec.stress.at(-1), crisisThr: G.crisisThr,
-    pendingH: G.hedgeCoef * (rec.Ehedge.at(-1) + rec.Ehedge.at(-2)) });
+    pendingH: G.hedgeCoef * (rec.Ehedge.at(-1) + rec.Ehedge.at(-2)), profiles: !!state.opts?.profiles,
+    lessons: state.opts?.recovery ? state.learned?.[n] || {} : {}, pressure: !!state.opts?.pressure, guardSpent: rec.guard || [] });
 }
 
 function shockWarning(n, t) {
@@ -1162,6 +1199,7 @@ function resolveTurn(prev, decisions) {
     const E = spend.map((x, i) => x * scale * (1 - 0.25 * k.d) + q.pv * w[i]);
     pre[n] = { ...q, target, borrow, spend, spent, scale, E, w, track };
     state.rec[n].Etal.push(E[2]);
+    { const wk = CRISIS_PROFILE[n]?.weak; (state.rec[n].guard ||= []).push(wk ? (spend[GUARD_LINE[wk]] || 0) * scale / Math.max(0.5, q.budget) : 0); }
   }
   const report = { turn: t, Gp, crowd, countries: {} };
   for (const n of COUNTRIES) { // pass 2: stocks and outcomes
@@ -1227,6 +1265,7 @@ function resolveTurn(prev, decisions) {
     state.supplyBonus = (state.supplyBonus || 0) + e.Supply;
     rec.stress.push((q.interest + Math.max(0, q.fuel)) / (k.d * k.N));
     for (const c of q.crises) state.cool[n][c] = t + 1;
+    if (state.opts?.recovery) for (const c of q.crises) { later(state, n, t + 1, RECOVERY[c].fx, `Recovery: ${RECOVERY[c].text}`); state.learned[n][c] = t + 1 + LESSON_YEARS; }
     rec.compute.push(compute);
     report.countries[n] = { decision: { event: decisions[n].event, borrow: q.borrow, target: q.target, spend: q.spend, track: q.track, reform: !!decisions[n].reform },
       stress: rec.stress.at(-1) };
@@ -1815,7 +1854,7 @@ function frontPage(state, viewer, used = []) {
   return out;
 }
 
-return { COUNTRIES, PLAYABLE, BOT_ONLY, BUCKETS, LINKS, LINK_KEYS, TURNS, START_YEAR, C, G, SCENARIOS, PROFILE, BUCKET_HELP, DECK, SHOCKS, VARS, WORLD, worldEvent, CRISIS_FROM, CRISES, EXPOSURE, meters, TRACKS, TRACK_HELP, BREAKTHROUGHS, BT, RESPONSES, KIND_FACTOR, COPY, CODEV, DIFFUSION, ROYALTY_YEARS, SCALE_YEARS, ROUTE, scaleFx, worldFunding, landsIn, landing, ownerOf, outlook, pendingTracks, responseEffects, responseText, PARTNER, YEARS, BREAK, WORSE, OFFER_YEARS, SELLERS, BUYERS, PACTS, pactsOf, activePacts, pactEffects, routeOf, offersFor, proposable, offerId, counterpart, accepts, makePact, isHumanPartner, VERSION, RESPONSE_KINDS, frontier, outcomes, DRIVERS, explainChange, eventEffects, newGame, isOver, worldPressure, previewBudget, offersOf, stressOf, redOf, answerTo, crisisMeters, shockWarning, resolveTurn, goalMet, scoreOf, runPlans, plan, PERSONA, botTrack, botResponse, botDecision, botLine, OUTLETS, fmtEffects, frontPage, proposable };
+return { COUNTRIES, PLAYABLE, BOT_ONLY, BUCKETS, LINKS, LINK_KEYS, TURNS, START_YEAR, C, G, SCENARIOS, PROFILE, BUCKET_HELP, DECK, SHOCKS, VARS, WORLD, worldEvent, CRISIS_FROM, CRISES, EXPOSURE, CRISIS_PROFILE, RECOVERY, LESSON, PRESSURE, GUARD_LINE, guardFrom, pressureOf, meters, TRACKS, TRACK_HELP, BREAKTHROUGHS, BT, RESPONSES, KIND_FACTOR, COPY, CODEV, DIFFUSION, ROYALTY_YEARS, SCALE_YEARS, ROUTE, scaleFx, worldFunding, landsIn, landing, ownerOf, outlook, pendingTracks, responseEffects, responseText, PARTNER, YEARS, BREAK, WORSE, OFFER_YEARS, SELLERS, BUYERS, PACTS, pactsOf, activePacts, pactEffects, routeOf, offersFor, proposable, offerId, counterpart, accepts, makePact, isHumanPartner, VERSION, RESPONSE_KINDS, frontier, outcomes, DRIVERS, explainChange, eventEffects, newGame, isOver, worldPressure, previewBudget, offersOf, stressOf, redOf, answerTo, crisisMeters, shockWarning, resolveTurn, goalMet, scoreOf, runPlans, plan, PERSONA, botTrack, botResponse, botDecision, botLine, OUTLETS, fmtEffects, frontPage, proposable };
 })();
 const NAME = { Americas: 'Americas', Europe: 'Europe', Gulf: 'Gulf', SouthAsia: 'South Asia', EastAsia: 'East Asia', SEAsia: 'South-east Asia', Oceania: 'Oceania' };
 const HOME = { Americas: 'US', Europe: 'EU', Gulf: 'UAE', SouthAsia: 'India', EastAsia: 'China', SEAsia: 'Indonesia', Oceania: 'Australia' };
@@ -2178,10 +2217,12 @@ let SG = null, SCN = 'calm', PARS = {};
 const f1 = (x) => (Math.round(x * 10) / 10).toFixed(1), f2 = (x) => Number(x).toFixed(2), pct = (x) => `${Math.round(x * 100)}%`;
 const sgn = (x, d = 1) => `${x >= 0 ? '+' : '−'}${Math.abs(x).toFixed(d)}`;
 const yr = (t) => 2026 + t;
+const RULES41 = { profiles: true, recovery: true, pressure: true };   // v4.1: crisis profile, recovery after a crisis, rising pressure on the weak spot
+const GUARD_TEXT = { energy: 'Energy security', water: 'Infrastructure', cyber: 'R&D' };
 const BUCKET_SHORT = ['Infrastructure', 'R&D', 'Talent', 'Adoption', 'Frontier lab', 'Energy security'];
 function parFor(scn) {   // an all-bot game: par is what a bot would do in each seat
   if (PARS[scn]) return PARS[scn];
-  let s = SIM.newGame({ scenario: scn, seats: {} });
+  let s = SIM.newGame({ scenario: scn, seats: {}, rules: RULES41 });
   const out = Object.fromEntries(SIM.COUNTRIES.map((n) => [n, [SIM.scoreOf(s, n).score]])), P0 = Object.fromEntries(SIM.COUNTRIES.map((n) => [n, [s.hist[n][0].P]]));
   while (!SIM.isOver(s)) { const d = {}; for (const n of SIM.COUNTRIES) d[n] = SIM.botDecision(s, n); s = SIM.resolveTurn(s, d);
     for (const n of SIM.COUNTRIES) { out[n].push(SIM.scoreOf(s, n).score); P0[n].push(s.hist[n].at(-1).P); } }
@@ -2194,7 +2235,7 @@ function draftPlan() {   // the adviser drafts the plan a bot would choose; the 
   S.plan = { event: d.event, borrow: d.borrow, target: d.target, spend: d.spend.map((x) => +x.toFixed(2)), track: d.track, bt: { ...d.bt },
     pact: { accept: [...d.pact.accept], break: [], propose: null }, reform: false, why: d.why, seen: false };
 }
-function simStart() { SG = SIM.newGame({ scenario: SCN, seats: { [P]: 'human' } }); parFor(SCN); S.rep = null; S.lastRank = null; S.news = []; draftPlan(); }
+function simStart() { SG = SIM.newGame({ scenario: SCN, seats: { [P]: 'human' }, rules: RULES41 }); parFor(SCN); S.rep = null; S.lastRank = null; S.news = []; draftPlan(); }
 const planQ = () => SIM.previewBudget(SG, P, S.plan);
 // Resolve the year for every country: you play your plan, bots play theirs. Runs when you press End.
 function resolveEconomy() {
@@ -2231,7 +2272,8 @@ function metersHTML(ghost) {
   const t = SG.turn, m = SIM.crisisMeters(SG, P, t), cool = (k, c = SG.cool[P], tt = t) => k !== 'fiscal' && tt <= (c?.[k] ?? 0);
   return `<div class="meters4">${METERS4.map(([k, l]) => { const g = ghost?.m?.[k];
     return `<div class="m4c ${cool(k) ? 'cool' : tone(m[k])}"><b>${pct(m[k])}</b><small>${l}${cool(k) ? ' · safe' : ''}</small><span class="mt"><i class="ml"></i>${g === undefined ? '' : `<i class="mg ${tone(g)}" style="width:${Math.min(100, g / 1.25 * 100)}%"></i>`}<i class="mn" style="width:${Math.min(100, m[k] / 1.25 * 100)}%"></i></span>${g === undefined ? '' : `<small class="${g >= 1 && !cool(k, ghost.cool, t + 1) ? 'down' : ''}">next ${cool(k, ghost.cool, t + 1) ? 'safe' : pct(g)}</small>`}</div>`; }).join('')}</div>
-    <p><small>Crisis meters. Energy, water or cyber at 100% (the white line) at the start of a year means that crisis hits that year${t < SIM.CRISIS_FROM ? ` (none before ${yr(SIM.CRISIS_FROM)})` : ''}. Debt above 100% two years running means austerity: your base budget halves. "Next" is next year on this plan.</small></p>` +
+    <p><small>Crisis meters. Energy, water or cyber at 100% (the white line) at the start of a year means that crisis hits that year${t < SIM.CRISIS_FROM ? ` (none before ${yr(SIM.CRISIS_FROM)})` : ''}. Debt above 100% two years running means austerity: your base budget halves. "Next" is next year on this plan.</small></p>
+    <p><small><b>${P}'s weak spot: ${SIM.CRISES[SIM.CRISIS_PROFILE[P].weak].label.toLowerCase()}</b>, because of ${esc(SIM.CRISIS_PROFILE[P].why)}. From 2029 this meter rises ${Math.round(SIM.PRESSURE.rise*100)} points more each year. Put ${Math.round(SIM.PRESSURE.need*100)}% of your budget on ${GUARD_TEXT[SIM.CRISIS_PROFILE[P].weak]} each year to cancel it; less cancels part (now +${Math.round(SIM.pressureOf(P, SG.turn, SG.rec[P].guard || []).v*100)}%). After any crisis you recover: half the damage comes back the next year, and that meter reads 30% lower for two years.</small></p>` +
     (ghost ? METERS4.filter(([k]) => k !== 'fiscal' && ghost.m[k] >= 1 && !cool(k, ghost.cool, t + 1)).map(([k, l]) => `<div class="alert bad"><b>${l} crisis next year on this plan.</b> Fix: ${SIM.CRISES[k].fix}.</div>`).join('') : '');
 }
 function shockHTML() {
@@ -2266,7 +2308,8 @@ function planHTML() {
     <h4>Your country now</h4>${chainHTML(s)}${statsHTML()}
     <h4>World, shocks and crises</h4>${q.world ? `<div class="wev"><small>World event ${yr(t)}</small><b>${esc(q.world.name)}</b><span>${esc(q.world.text)}</span><small>Effect on ${P}: ${fx(q.worldFx)}.</small></div>` : ''}
     <p><small>World energy pressure ${f2(q.Gp)}${q.Gp > 1 ? ': demand is above supply, so importers pay more for fuel and power' : ': supply covers demand'}.</small></p>
-    ${q.crises.map((c) => `<div class="alert bad"><b>${SIM.CRISES[c].name} this year.</b> Your ${c} meter was full: ${fx(SIM.CRISES[c].effects)}.</div>`).join('')}
+    ${q.crises.map((c) => `<div class="alert bad"><b>${SIM.CRISES[c].name} this year.</b> Your ${c} meter was full: ${fx(SIM.CRISES[c].effects)}. Recovery: ${fx(SIM.RECOVERY[c].fx)} next year (${SIM.RECOVERY[c].text}), and this meter reads 30% lower for two years after.</div>`).join('')}
+    ${(q.sched || []).filter((x) => /^Recovery/.test(x.why)).map((x) => `<div class="alert ok"><b>${esc(x.why)} this year.</b> ${fx(x.fx)}.</div>`).join('')}
     ${metersHTML(projectMeters())}${shockHTML()}
     <h4>1. This year's headline</h4><p class="hl">${esc(card[0])}</p>
     ${['A', 'B'].map((k, i) => `<button class="opt${d.event === k ? ' on' : ''}" data-pa="ev" data-v="${k}"><b>${k}</b><span>${esc(card[i + 1])}<small>${esc(fx(SIM.eventEffects(SG, P, t, k) ? Object.entries(SIM.eventEffects(SG, P, t, k)).filter(([, v]) => Math.abs(v) > 1e-9) : []))}</small></span></button>`).join('')}
@@ -2352,7 +2395,7 @@ function reportHTML() {
     <h4>Why prosperity moved</h4><div class="drv">${Object.entries(ex).map(([k, v]) => `<span><small>${DRIVERS5[k]}</small><em><i class="${v >= 0 ? 'pos' : 'neg'}" style="width:${Math.abs(v) / mx * 50}%;${v >= 0 ? 'left:50%' : 'right:50%'}"></i></em><b>${sgn(v, 2)}</b></span>`).join('')}</div>
     <p><small>Each bar is that driver's exact share of the change, so they add up to ${sgn(dP, 2)}.</small></p>
     ${chainHTML(SG.st[P], { Power: a.Power, Grid: a.Grid, Water: a.Water, DC: a.DC, Chip: a.Chip })}
-    ${h.crises?.length ? h.crises.map((c) => `<div class="alert bad"><b>${SIM.CRISES[c].name}.</b> Your ${c} meter was full: ${fx(SIM.CRISES[c].effects)}.</div>`).join('') : ''}
+    ${h.crises?.length ? h.crises.map((c) => `<div class="alert bad"><b>${SIM.CRISES[c].name}.</b> Your ${c} meter was full: ${fx(SIM.CRISES[c].effects)}. Recovery: ${fx(SIM.RECOVERY[c].fx)} next year (${SIM.RECOVERY[c].text}), and this meter reads 30% lower for two years after.</div>`).join('') : ''}
     ${h.hit ? `<div class="alert bad"><b>${esc(h.shock)} hit you.</b></div>` : ''}
     ${w.map(([c, x]) => `<div class="alert ${c}">${x}</div>`).join('')}
     ${bt.length ? `<h4>Breakthroughs</h4>${bt.map(([id, x]) => `<p><b>${esc(SIM.BT[id].name)}</b>: owned by ${x.owner || 'a global consortium'}. You ${KIND[x.resp[P]]} it.</p>`).join('')}` : ''}
