@@ -54,13 +54,13 @@ export const EXPOSURE = { EU: { energy: 2.2 }, Indonesia: { energy: 1.3, water: 
 // Crisis profiles (opt-in, used by the board from v4.1): every country has one named weak spot, so each faces
 // different crises. India's energy exposure already comes from its fuel imports, so it needs no extra multiplier. [ASM]
 export const CRISIS_PROFILE = {
-  US: { weak: 'cyber', why: 'the largest online economy to attack', exp: { cyber: 1.3 } },
-  China: { weak: 'water', why: 'a dry north, where much of its industry and compute sits', exp: { water: 1.4 } },
+  US: { weak: 'cyber', why: 'it is the largest online economy to attack', exp: { cyber: 1.3 } },
+  China: { weak: 'water', why: 'its dry north holds much of its industry and compute', exp: { water: 1.4 } },
   EU: { weak: 'energy', why: 'it imports most of its gas', exp: { energy: 2.2 } },
   India: { weak: 'energy', why: 'it imports most of its oil and gas', exp: {} },
   UAE: { weak: 'water', why: 'almost every litre comes from desalination', exp: { water: 1.4 } },
-  Indonesia: { weak: 'water', why: "Jakarta's sinking groundwater and Java's thin grid", exp: { energy: 1.3, water: 2.0 } },
-  Australia: { weak: 'cyber', why: 'an exposed online economy', exp: { cyber: 1.25 } },
+  Indonesia: { weak: 'water', why: "Jakarta's groundwater is sinking and Java's grid is thin", exp: { energy: 1.3, water: 2.0 } },
+  Australia: { weak: 'cyber', why: 'its online economy is exposed', exp: { cyber: 1.25 } },
 };
 
 // Recovery (opt-in): the year after a crisis, half the main damage comes back and confidence bounces; for the two
