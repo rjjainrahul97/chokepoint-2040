@@ -291,7 +291,8 @@ const start = () => ({
 });
 let S = start();
 const RULES = [['i-chip','Chips',['Open','Licensed','Controlled']],['i-scale','Liability',['Light','Shared','Strict']],['i-data','Data',['Free','Mixed','Kept home']],['i-lock','Patents',['Open','Balanced','Locked']],['i-pass','Visas',['Open','Quota','Closed']]];
-const TREND = { UAE: 1.6, EU: 1.2, China: .9, India: .6, US: .3, Australia: -.2, Indonesia: -.5 };   // rival pace vs par each year [ASM]
+const TREND = { UAE: 1.6, EU: 1.2, China: .9, India: .6, US: .3, Australia: -.2, Indonesia: -.5 };   // the seven rival paces vs par each year [ASM]
+let PACE = { ...TREND };   // dealt out at random each game, so a different rival leads each time
 const RIVALS = () => Object.keys(TREND).map((n) => [n, (n === P ? S.par : S.rv[n]) + econ(n)]).sort((a, b) => b[1] - a[1]);   // board points plus the economy vs bot pace
 const rankOf = (n) => RIVALS().findIndex(([m]) => m === n);
 const propCost = () => rankOf(P) < 2 ? 3 : 2;   // the top two face scrutiny: proposals cost more
@@ -506,10 +507,10 @@ const SHEETS = {
   deck: () => { const grp = (t, ids) => `<h4>${t} (${ids.length})</h4><div class="deck">${ids.map((id) => { const c = card(id); return `<button data-z="${id}" style="--c:${c.top}">${avatar(c.by, 36)}<span><b>${esc(c.t)}</b><small>${esc(c.kind === 'warn' ? CAST[c.by].r + ' warns' : c.s)}${c.agenda ? ' · hidden agenda' : ''}</small></span></button>`; }).join('')}</div>`;
     return `<h3>All cards</h3><p>21 cards and 4 kinds of retaliation. You draw three cards a year. Offers and breakthroughs from your own country never come to you. Tap a card to hear its pitch.</p>` + grp('Offers from other nations', Object.keys(PACTS)) + grp('Breakthroughs', Object.keys(BTS)) + grp('Disaster warnings', Object.keys(DIS).map((k) => 'w-' + k)) + grp('Your own choices', ['event', 'summit']) +
       `<h4>Retaliations (4)</h4>` + RETAL.map(([w, t, d]) => `<div class="srow rt">${avatar(w, 30)}<b>${t}</b><small>${d}</small></div>`).join(''); },
-  rules: () => `<h3>World rules</h3><p>Five rules shape what every country can do. Each sits at one of three settings. At each summit (2029, 2032, 2035) players vote to move one rule by one step.</p>` +
+  rules: () => `<h3>World rules</h3><p>Five rules shape what every country can do. Each sits at one of three settings. At each summit (2029, 2032, 2035) you can propose moving one rule by one step, and one rival proposes too.</p>` +
     RULES.map(([ic, nm, pos], i) => `<div class="srow"><svg class="ico"><use href="#${ic}"/></svg><b>${nm}</b><span class="steps">${pos.map((p, j) => `<span class="${j === S.rules[i] ? 'on' : ''}">${p}</span>`).join('')}</span><small>${RULE_NOTE[i]}</small></div>`).join(''),
   rivals: () => { const rv = RIVALS(), held = (n) => Object.keys(AT).filter((r) => control(r) === n).map((r) => NAME[r]).join(', ') || 'none';
-    return `<h3>Standings vs par</h3><p>Par is the score an average player should have by this year. Above par means ahead. The top two face scrutiny at the summit, so their votes cost more. The bottom two get catch-up aid.</p><table class="tbl"><tr><th>Country</th><th>vs par</th><th>Regions held</th><th>Status</th></tr>` +
+    return `<h3>Standings vs par</h3><p>Par is the score an average player should have by this year. Above par means ahead. The top two face scrutiny at the summit, so their votes cost more. The bottom two, you or rivals, get catch-up aid. Each game deals the rivals a different pace, so the leader changes.</p><table class="tbl"><tr><th>Country</th><th>vs par</th><th>Regions held</th><th>Status</th></tr>` +
     rv.map(([n, v], i) => `<tr><td><span style="display:flex;align-items:center;gap:8px">${avatar(n, 30)}${n === P ? n + ' (you)' : n}</span></td><td>${v >= 0 ? '+' : ''}${v.toFixed(1)}</td><td>${held(n)}</td><td>${i < 2 ? 'Scrutiny' : i >= rv.length - 2 ? 'Aid' : ''}</td></tr>`).join('') + '</table>'; },
   watch: () => `<h3>Coming at year end</h3><p>Rivals show their next move a year ahead, and disasters are warned a year ahead, so you can respond first. All of these happen when you press End.</p>` +
     watchItems().map(([c, t, w, r]) => `<div class="srow" style="align-items:center"><span class="d" style="width:12px;height:12px;border-radius:${w ? '2px' : '50%'};background:${c};justify-self:center"></span><span style="display:flex;align-items:center;gap:8px">${esc(t)}<button class="show" data-r="${r}">Show on map</button></span></div>`).join(''),
@@ -573,13 +574,23 @@ function setupYear() {   // rivals show their next moves, a disaster is warned, 
   const ks = Object.keys(DIS), k = ks[Math.floor(rnd() * ks.length)], w = DIS[k].where[0] === 'HOME' ? [REG[P]] : DIS[k].where; S.warn = { [w[Math.floor(rnd() * w.length)]]: k };
   deal();
 }
-function newGame(p) { setPlayer(p); S = start(); S.started = true; simStart(); setupYear(); chrome(); draw(); }
+function dealPace() { const v = Object.values(TREND); for (let i = v.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [v[i], v[j]] = [v[j], v[i]]; } PACE = Object.fromEntries(Object.keys(TREND).map((n, i) => [n, v[i]])); }
+function newGame(p) { setPlayer(p); S = start(); S.started = true; dealPace(); simStart(); setupYear(); chrome(); draw(); }
 const MOVES = [['US','Americas','Europe'],['China','EastAsia','SEAsia'],['EU','Europe','Gulf'],['UAE','Gulf','SouthAsia'],['China','EastAsia','SouthAsia'],['US','Americas','Oceania'],['Australia','Oceania','SEAsia'],['Indonesia','SEAsia','Oceania'],['US','Americas','Gulf']];
+function rivalSummit() {   // a rival whose preferred rules differ from today's proposes one step; six in ten pass [ASM]
+  const who = Object.keys(TREND).filter((n) => n !== P && PREFS[n].some((v, i) => v !== S.rules[i]));
+  if (!who.length) return;
+  const n = who[Math.floor(rnd() * who.length)], opts = PREFS[n].map((v, i) => (v !== S.rules[i] ? i : -1)).filter((i) => i >= 0), i = opts[Math.floor(rnd() * opts.length)];
+  if (rnd() < .6) { S.rules[i] += Math.sign(PREFS[n][i] - S.rules[i]); S.rv[n] += .6; S.rivalRules = (S.rivalRules || 0) + 1; toast(`${n}'s proposal passed: ${RULES[i][1]} is now ${RULES[i][2][S.rules[i]]}`, n); }
+  else toast(`${n} proposed a change to ${RULES[i][1].toLowerCase()} rules, and it failed`, n);
+  chrome();
+}
 function newYear() {
   S.retal = []; S.prep = {}; S.hint = {};
   S.bud = Math.max(0, S.bud + 1.6 + (S.posture === 'Build' ? .6 : 0)); S.inf += S.posture === 'Deal' ? 2 : 1;
-  S.par += S.posture === 'Build' ? 1.2 : S.posture === 'Deal' ? 1 : .6;
-  for (const n of Object.keys(TREND)) if (n !== P) S.rv[n] += TREND[n] + (rnd() - .5) * 1.4;
+  S.par += S.posture === 'Build' ? 1.2 : 1;   // Deal and Defend earn 1 a year
+  const low = RIVALS().slice(-2).map(([n]) => n);   // rivals in the bottom two get catch-up aid too (+0.5 points, about what +1 budget earns you)
+  for (const n of Object.keys(TREND)) if (n !== P) S.rv[n] += PACE[n] + (rnd() - .5) * 1.4 + (low.includes(n) ? .5 : 0);
   if (S.year === 2035) { S.over = true; S.posture = null; S.left = 0; S.hand = []; S.intents = []; S.warn = {}; chrome(); draw();
     banner('Game over', `${P} ends ${(S.par >= 0 ? '+' : '') + S.par.toFixed(1)} vs par, rank ${rankOf(P) + 1} of 7`); $('end').disabled = false; S.plan = null; setTimeout(() => sheet('report'), 2700); return; }
   S.year += 1; S.posture = null; S.left = 0; S.placed = 0;
@@ -613,7 +624,9 @@ $('end').onclick = () => {
   // 3. retaliation for copying, or for picking a side
   S.retal.forEach((x) => step(2600, () => { S.bud = Math.max(0, S.bud + x.bud); S.par += x.par; bump(REG[P], '!'); ripple(REG[P], COL[x.who] || '#f2cf7a');
     toast(`Retaliation: ${x.text}${x.bud ? `, ${(-x.bud).toFixed(1)} budget` : ''}`); chrome(); }));
-  // 4. a new year
+  // 4. at a summit, one rival proposes a rule change too
+  if ([2029, 2032, 2035].includes(S.year)) step(1400, rivalSummit);
+  // 5. a new year
   step(2700, newYear);
 };
 // ---- the economy layer: the v3.2.4 rules engine (SIM) runs under the board ----
@@ -845,7 +858,7 @@ sheet = function (kind) {   // the plan and the report have their own buttons
 $('planB').onclick = () => sheet('plan');
 
 new ResizeObserver(() => $('pop').classList.remove('on')).observe(stage);
-setPlayer(P); simStart(); setupYear(); chrome(); draw();
+setPlayer(P); dealPace(); simStart(); setupYear(); chrome(); draw();
 // ---- opener ----
 let pick = P;
 let drawPick = () => { $('pick').innerHTML = Object.keys(TREND).map((k) => `<button role="radio" aria-checked="${k === pick}" data-k="${k}">${avatar(k, 52)}<span>${k}</span></button>`).join(''); $('pick').querySelectorAll('button').forEach((b) => b.onclick = () => { pick = b.dataset.k; drawPick(); }); };
