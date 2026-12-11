@@ -1,6 +1,6 @@
 // Bundles the v3.2.4 rules engine from ../v3/ (the canonical copy, not a fork) into one block-scoped function for the
-// single-file board. Two edits only: imports/exports are stripped, and any of the 7 countries may be human (v3 keeps
-// the US and China as bots). Each edit throws if v3/ changes so that it no longer applies.
+// single-file board. Three edits: imports/exports are stripped, any of the 7 countries may be human (v3 keeps
+// the US and China as bots), and the Energy race pushes world energy demand x2.0, not x1.5 (balance fix 5, 11 Dec 2026). Each edit throws if v3/ changes so that it no longer applies.
 import { readFileSync } from 'node:fs';
 const ORDER = ['data', 'world', 'research', 'pacts', 'engine', 'bots', 'news'];
 const NAMES = new Set();
@@ -14,4 +14,7 @@ const body = ORDER.map((f) => {
 }).join('\n');
 const patched = body.replace("seats[n] === 'human' && !BOT_ONLY.includes(n) ? 'human' : 'bot'", "seats[n] === 'human' ? 'human' : 'bot'");
 if (patched === body) throw new Error('seat patch not applied');
-export const SIM_JS = `const SIM = (() => {\n${patched}\nreturn { ${[...NAMES].join(', ')}, proposable };\n})();`;
+const raced = patched.replace("race: { label: 'Energy race', rowMult: 1.5, note: 'The rest of the world chases energy 50% harder. Importers feel it first.' }",
+  "race: { label: 'Energy race', rowMult: 2.0, note: 'The rest of the world chases energy twice as hard. Importers feel it first.' }");
+if (raced === patched) throw new Error('race patch not applied');
+export const SIM_JS = `const SIM = (() => {\n${raced}\nreturn { ${[...NAMES].join(', ')}, proposable };\n})();`;

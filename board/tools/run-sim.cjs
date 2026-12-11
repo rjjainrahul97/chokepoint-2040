@@ -23,7 +23,7 @@ for (let g=G0; g<G0+N; g++){
  const c=Object.keys(TREND)[g%7], scn=(Math.floor(g/7)%2)?'race':'calm', post=POST[Math.floor(g/14)%4], plan=PLAN[Math.floor(g/56)%4];
  seed=1+((g*7919)%2147483000);
  pick=c; pickS=scn; try{ $('tSkip').onclick(); run(); }catch(e){errs++; continue;}
- const rules0=[...S.rules]; let ruleChanges=0, summitCards=0, mid=null;
+ const rules0=[...S.rules]; let ruleChanges=0, summitCards=0, mid=null; const ranks=[];
  try{
  for (let y=0; y<10 && !S.over; y++){
   const d=S.plan, qb=Math.max(0,planQ().budget);
@@ -40,14 +40,16 @@ for (let g=G0; g<G0+N; g++){
   const h=[...S.hand]; h.forEach((id)=>{ const cd=card(id); play(cd, Math.floor(R()*cd.o.length)); run(); });
   $('end').onclick(); run();
   ruleChanges+=[...S.rules].filter((v,i)=>v!==+rb[i]).length;
-  if (SG.turn===4) mid=RIVALS().map(([n])=>n);   // standings after 2029
+  if (SG.turn===4) mid=RIVALS().map(([n])=>n);
+  ranks.push(rankOf(P));   // the player's rank after each year (for crisis comeback)   // standings after 2029
  }
  } catch(e){ errs++; if (errs<5) console.error(c, e.stack.split('\\n').slice(0,3).join(' | ')); continue; }
  const fin=RIVALS().map(([n])=>n);
  const board=Object.fromEntries(Object.keys(TREND).map(n=>[n, n===P?S.par:S.rv[n]])), eco=Object.fromEntries(Object.keys(TREND).map(n=>[n, (SIM.scoreOf(SG,n).score-parFor(SCN).score[n][SG.turn-1])/10]));
  const byW=W.map(w=>Object.keys(TREND).map(n=>[n,board[n]+eco[n]*10*w]).sort((a,b)=>b[1]-a[1]).map(([n])=>n));
  const cr={}; for (const n of SIM.COUNTRIES){ const hs=SG.hist[n].slice(1); cr[n]={energy:0,water:0,cyber:0,fiscal:0,hit:0}; for (const h of hs){ for (const k of (h.crises||[])) cr[n][k]++; if (h.crisis) cr[n].fiscal++; if (h.hit) cr[n].hit++; } }
- rows.push({c,scn,post,plan,fin,mid,byW,board,eco,cr,ruleChanges,rivalRules:S.rivalRules||0,summitCards,score:SIM.scoreOf(SG,P).score,goal:SIM.scoreOf(SG,P).goal});
+ const pcr=SG.hist[P].slice(1).map(h=>(h.crises||[]).length);
+ rows.push({c,scn,post,plan,fin,mid,byW,board,eco,cr,ranks,pcr,ruleChanges,rivalRules:S.rivalRules||0,summitCards,score:SIM.scoreOf(SG,P).score,goal:SIM.scoreOf(SG,P).goal});
 }
 fs.writeFileSync(OUT, JSON.stringify(rows));
 console.log('games',rows.length,'errs',errs,'secs',((Date.now()-t0)/1000).toFixed(1));

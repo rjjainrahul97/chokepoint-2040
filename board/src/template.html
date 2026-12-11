@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Chokepoint board mock</title>
+<title>Chokepoint</title>
 <meta name="claude:search" content="A one-screen mock of the Chokepoint strategy board game: the world map sits at the top with labelled panels for world rules, standings and coming moves below it, region markers show who holds each region, arrows show rivals' next moves, and a hand of cards sits at the bottom. Pick a posture, tap a region to place tokens, play cards and end the year to see a disaster strike and a summit begin. Each year you also set a national plan: six budget lines, crisis meters for debt, energy, water and cyber, a research race for breakthroughs, and pacts, while bots run the other six countries; a year report explains what moved. It plays like a digital area-control board game with an economy underneath.">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
@@ -134,7 +134,7 @@ button:focus-visible,.hub:focus-visible{outline:2px solid var(--you);outline-off
 .deck button{display:flex;gap:8px;align-items:center;text-align:left;background:#14303a;border:1px solid var(--edge);border-left:5px solid var(--c);border-radius:10px;padding:6px 8px;min-height:50px;font-size:14px}
 .deck .av{flex:none;border-radius:50%}.deck small{display:block;color:var(--muted);font-size:12px}
 .srow.rt{grid-template-columns:34px minmax(0,1fr);align-items:center}.srow.rt .av{border-radius:50%;grid-row:span 2}
-@media (max-width:560px){.terms{grid-template-columns:1fr}.big.prop .spk .av{width:60px;height:60px}}
+@media (max-width:560px){.op{display:flex;flex-direction:column}.op .why{order:20;grid-template-columns:1fr;margin:16px 0 8px}.op .casth{order:21}.op .cast{order:22}.op .opb{margin-bottom:4px}.op h1{font-size:44px}.op .tag{margin-bottom:10px}.terms{grid-template-columns:1fr}.big.prop .spk .av{width:60px;height:60px}}
 .help{width:34px;height:34px;border-radius:50%;border:1px solid var(--edge);background:#12262e;font:700 16px Barlow,sans-serif}
 /* opener and tutorial */
 .opener{position:fixed;inset:0;z-index:40;display:grid;place-items:center;padding:16px;background:radial-gradient(ellipse at 50% 30%,#123341,#081319 70%);overflow:auto}
@@ -165,8 +165,8 @@ button:focus-visible,.hub:focus-visible{outline:2px solid var(--you);outline-off
 .opts button span{font-weight:400;color:#666;font-size:13px}
 .fly{position:fixed;z-index:20;width:16px;height:16px;border-radius:50%;border:4px solid var(--you);pointer-events:none}
 .float{position:absolute;z-index:6;font:700 18px "Barlow Condensed",sans-serif;color:var(--you);pointer-events:none}
-@media(max-width:760px){.info{grid-template-columns:1fr 1fr}.info .panel.w{grid-column:span 2}.dial{grid-template-columns:20px auto minmax(0,1fr)}.dial .nm{display:none}.ph .x span{display:none}.info{grid-template-rows:auto minmax(0,1fr)}.hand{height:auto;gap:8px;align-items:stretch}.card{flex:1 1 0;max-width:150px;width:auto;height:auto;min-height:84px;margin:0;padding:8px;transform:none;display:flex;flex-direction:column;align-items:center;text-align:center}.card:hover,.card:focus-visible{transform:translateY(-3px)}.card .top{width:100%;margin-bottom:6px}.card b{font-size:15px}.card small{display:none}.pb{width:52px}.pb span{display:none}.end{padding:0 12px;font-size:17px}.brand{display:none}}
-@media(max-width:560px){.rv{grid-template-columns:20px minmax(0,1fr) 34px 16px}.rv .mb{display:none}.rv{font-size:12.5px}.rv .av{width:16px;height:16px}#dials,#rivals,#watch{gap:2px}.dial,.rv,.wl{min-height:16px}.wl{font-size:12.5px}.ph{font-size:14px}.info{gap:6px;padding:6px 8px}.panel{padding:6px 8px}.cap{display:none}.legend span{display:none}
+@media(max-width:760px){.info{grid-template-columns:1fr 1fr}.info .panel.w{grid-column:span 2}.dial{grid-template-columns:20px auto minmax(0,1fr)}.dial .nm{display:none}.ph .x span{display:none}.info{grid-template-rows:auto auto;align-content:start}.hand{height:auto;gap:8px;align-items:stretch}.card{flex:1 1 0;max-width:150px;width:auto;height:auto;min-height:84px;margin:0;padding:8px;transform:none;display:flex;flex-direction:column;align-items:center;text-align:center}.card:hover,.card:focus-visible{transform:translateY(-3px)}.card .top{width:100%;margin-bottom:6px}.card b{font-size:15px}.card small{display:none}.pb{width:56px}.pb span{font-size:11px}.end{padding:0 12px;font-size:17px}.brand{display:none}}
+@media(max-width:560px){.lbl{font-size:17px;stroke-width:4px}.hub .n{font-size:18px}.rv{grid-template-columns:20px minmax(0,1fr) 34px 16px}.rv .mb{display:none}.rv{font-size:12.5px}.rv .av{width:16px;height:16px}#dials,#rivals,#watch{gap:2px}.dial,.rv,.wl{min-height:16px}.wl{font-size:12.5px}.ph{font-size:14px}.info{gap:6px;padding:6px 8px}.panel{padding:6px 8px}.yrs .cap{display:none}.stat .cap{font-size:10px;line-height:1.1}.legend span{display:none}
  .dock{grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"hand hand" "post end";align-items:center;gap:8px 10px;padding:8px 10px}.hand{grid-area:hand;width:100%}.pw{grid-area:post}.end{grid-area:end;min-height:48px}.pb{padding:4px 0}.pb .ico{width:22px;height:22px}.left{margin-top:2px}.yr{width:26px}.stat{padding:3px 7px;font-size:14px}}
 @media(max-height:620px){.hand{height:70px}.card{height:110px}.panel>:not(.ph){display:none}}
 
@@ -178,6 +178,8 @@ button:focus-visible,.hub:focus-visible{outline:2px solid var(--you);outline-off
 .alert{margin:6px 0;padding:8px 10px;border-radius:10px;border:1px solid var(--edge);background:#12262e;font-size:14px;color:var(--ink)}.alert.bad{border-color:var(--bad);background:#33201d}.alert.warn{border-color:var(--warn);background:#2b2412}.alert.ok{border-color:var(--good);background:#15302a}
 .up{color:var(--good)}.down{color:var(--bad)}
 .chain{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;margin:6px 0 2px}.lk{display:grid;justify-items:center;gap:2px;font-size:12px;color:var(--muted)}.lk i{display:block;width:70%;align-self:end;background:var(--good);border-radius:4px 4px 0 0;min-height:4px}.lk{height:96px;grid-template-rows:1fr auto auto}.lk.weak i{background:var(--bad)}.lk.weak small{color:var(--bad)}.lk b{color:var(--ink);font-size:14px}.lk em{font-style:normal;font-size:11px;margin-left:3px}
+.pnow{margin:0 0 8px;font-size:14px;color:var(--muted)}.pnow b{font:700 20px "Barlow Condensed",sans-serif;color:var(--you)}
+.more summary{cursor:pointer;min-height:34px;display:flex;align-items:center;font-size:14px;color:var(--ink)}
 .st12{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin:8px 0}.st12 span{display:grid;padding:6px 8px;border-radius:8px;background:#12262e}.st12 b{font:600 17px "Barlow Condensed",sans-serif}.st12 small{color:var(--muted);font-size:11px;line-height:1.2}
 .meters4{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin:6px 0}.m4c{display:grid;gap:2px;padding:6px 8px;border-radius:8px;background:#12262e;border:1px solid var(--edge)}.m4c b{font:600 18px "Barlow Condensed",sans-serif}.m4c small{font-size:11px;color:var(--muted)}
 .m4c.m2 b{color:var(--good)}.m4c.m3 b{color:var(--warn)}.m4c.m4{border-color:var(--bad)}.m4c.m4 b{color:var(--bad)}.m4c.cool b{color:var(--water)}
@@ -195,7 +197,7 @@ button:focus-visible,.hub:focus-visible{outline:2px solid var(--you);outline-off
 .paper{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:8px 0}.paper article{transform:rotate(var(--tilt));background:#f4efe3;color:#1d1d1d;padding:8px 10px;border-radius:4px;box-shadow:0 4px 14px rgba(0,0,0,.4)}.paper header{display:flex;justify-content:space-between;gap:6px;border-bottom:2px solid #1d1d1d;font:700 13px Georgia,serif}.paper header small{font:400 11px Barlow,sans-serif;color:#555}.paper h5{margin:6px 0 4px;font:700 15px Georgia,serif;line-height:1.2}.big.sheet .paper p{margin:0;font-size:12px;color:#444}
 .tbl tr.me td{color:var(--you);font-weight:600}
 details summary{cursor:pointer;color:var(--muted);margin:10px 0 4px}
-@media(max-width:560px){.st12{grid-template-columns:repeat(2,minmax(0,1fr))}.meters4{grid-template-columns:repeat(2,minmax(0,1fr))}.paper{grid-template-columns:1fr}.drv span{grid-template-columns:96px minmax(0,1fr) 48px}.stat.plan .cap{display:none}}
+@media(max-width:560px){.st12{grid-template-columns:repeat(2,minmax(0,1fr))}.meters4{grid-template-columns:repeat(2,minmax(0,1fr))}.paper{grid-template-columns:1fr}.drv span{grid-template-columns:96px minmax(0,1fr) 48px}}
 </style>
 </head>
 <body>
@@ -227,12 +229,12 @@ details summary{cursor:pointer;color:var(--muted);margin:10px 0 4px}
    <button class="stat" data-sheet="you"><span class="v"><svg class="ico"><use href="#i-coin"/></svg><span id="sBud">6.2</span></span><span class="cap">Budget</span></button>
    <button class="stat" data-sheet="you"><span class="v"><svg class="ico"><use href="#i-voice"/></svg><span id="sInf">3</span></span><span class="cap">Influence</span></button>
    <button class="stat par" data-sheet="you"><span class="v"><svg class="ico"><use href="#i-par"/></svg><span id="sPar">+1.2</span></span><span class="cap">vs par</span></button>
-   <button class="stat plan" id="planB" aria-label="National plan: budget lines, crises and research"><span class="v"><svg class="ico"><use href="#i-build"/></svg><span id="sPlan">5.0</span></span><span class="cap">National plan</span></button>
+   <button class="stat plan" id="planB" aria-label="National plan budget: budget lines, crises and research"><span class="v"><svg class="ico"><use href="#i-build"/></svg><span id="sPlan">5.0</span></span><span class="cap">Plan budget</span></button>
   </div>
  </header>
  <div class="stage" id="stage">
   %BOARD%
-  <button class="legend" data-sheet="map"><svg class="ico"><use href="#i-eye"/></svg><span>How to read the map</span></button>
+  <button class="legend" data-sheet="map" aria-label="How to read the map"><svg class="ico"><use href="#i-eye"/></svg><span>How to read the map</span></button>
   <div class="pop" id="pop" role="dialog" aria-live="polite"></div>
   <div class="toast" id="toast" role="status"></div>
   <div class="banner" id="banner"><div><b id="bT"></b><span id="bS"></span></div></div>
@@ -245,9 +247,9 @@ details summary{cursor:pointer;color:var(--muted);margin:10px 0 4px}
  <footer class="dock">
   <div class="pw">
    <div class="post" role="group" aria-label="Posture">
-    <button class="pb" data-p="Build" aria-pressed="false"><svg class="ico"><use href="#i-build"/></svg><span>Build</span></button>
-    <button class="pb" data-p="Deal" aria-pressed="false"><svg class="ico"><use href="#i-deal"/></svg><span>Deal</span></button>
-    <button class="pb" data-p="Defend" aria-pressed="false"><svg class="ico"><use href="#i-defend"/></svg><span>Defend</span></button>
+    <button class="pb" data-p="Build" aria-pressed="false" aria-label="Build posture"><svg class="ico"><use href="#i-build"/></svg><span>Build</span></button>
+    <button class="pb" data-p="Deal" aria-pressed="false" aria-label="Deal posture"><svg class="ico"><use href="#i-deal"/></svg><span>Deal</span></button>
+    <button class="pb" data-p="Defend" aria-pressed="false" aria-label="Defend posture"><svg class="ico"><use href="#i-defend"/></svg><span>Defend</span></button>
    </div>
    <div class="left" id="left">Pick a posture</div>
   </div>
@@ -265,7 +267,7 @@ details summary{cursor:pointer;color:var(--muted);margin:10px 0 4px}
    <div><b>Why it exists</b>To show how tech, trade and climate choices link up, and how one move by a rival changes yours.</div>
    <div><b>How you win</b>Hold regions, shape the world rules, grow your economy faster than a bot would, and end 2035 furthest above par.</div>
   </div>
-  <div class="pickh">Play as</div><div class="pick" id="pick" role="radiogroup" aria-label="Pick your country"></div><p class="pnote" id="pnote" hidden>Picking another country or scenario starts a new game.</p><div class="prof" id="prof"></div><div class="scn" id="scn" role="radiogroup" aria-label="Scenario"><span>World:</span><button role="radio" data-s="calm">Calm</button><button role="radio" data-s="race">Energy race</button></div><div class="pickh">Also in the game</div><div class="cast" id="cast"></div>
+  <div class="pickh">Play as</div><div class="pick" id="pick" role="radiogroup" aria-label="Pick your country"></div><p class="pnote" id="pnote" hidden>Picking another country or scenario starts a new game.</p><div class="prof" id="prof"></div><div class="scn" id="scn" role="radiogroup" aria-label="Scenario"><span>World:</span><button role="radio" data-s="calm">Calm</button><button role="radio" data-s="race">Energy race</button></div><div class="pickh casth">Also in the game</div><div class="cast" id="cast"></div>
   <div class="opb"><button class="go1" id="tStart">Show me how to play</button><button id="tSkip">Skip to the board</button><button id="tDeck">See all 21 cards</button></div>
  </div>
 </div>
@@ -291,7 +293,8 @@ const start = () => ({
 });
 let S = start();
 const RULES = [['i-chip','Chips',['Open','Licensed','Controlled']],['i-scale','Liability',['Light','Shared','Strict']],['i-data','Data',['Free','Mixed','Kept home']],['i-lock','Patents',['Open','Balanced','Locked']],['i-pass','Visas',['Open','Quota','Closed']]];
-const TREND = { UAE: 1.6, EU: 1.2, China: .9, India: .6, US: .3, Australia: -.2, Indonesia: -.5 };   // rival pace vs par each year [ASM]
+const TREND = { UAE: 1.6, EU: 1.2, China: .9, India: .6, US: .3, Australia: -.2, Indonesia: -.5 };   // the seven rival paces vs par each year [ASM]
+let PACE = { ...TREND };   // dealt out at random each game, so a different rival leads each time
 const RIVALS = () => Object.keys(TREND).map((n) => [n, (n === P ? S.par : S.rv[n]) + econ(n)]).sort((a, b) => b[1] - a[1]);   // board points plus the economy vs bot pace
 const rankOf = (n) => RIVALS().findIndex(([m]) => m === n);
 const propCost = () => rankOf(P) < 2 ? 3 : 2;   // the top two face scrutiny: proposals cost more
@@ -506,10 +509,10 @@ const SHEETS = {
   deck: () => { const grp = (t, ids) => `<h4>${t} (${ids.length})</h4><div class="deck">${ids.map((id) => { const c = card(id); return `<button data-z="${id}" style="--c:${c.top}">${avatar(c.by, 36)}<span><b>${esc(c.t)}</b><small>${esc(c.kind === 'warn' ? CAST[c.by].r + ' warns' : c.s)}${c.agenda ? ' · hidden agenda' : ''}</small></span></button>`; }).join('')}</div>`;
     return `<h3>All cards</h3><p>21 cards and 4 kinds of retaliation. You draw three cards a year. Offers and breakthroughs from your own country never come to you. Tap a card to hear its pitch.</p>` + grp('Offers from other nations', Object.keys(PACTS)) + grp('Breakthroughs', Object.keys(BTS)) + grp('Disaster warnings', Object.keys(DIS).map((k) => 'w-' + k)) + grp('Your own choices', ['event', 'summit']) +
       `<h4>Retaliations (4)</h4>` + RETAL.map(([w, t, d]) => `<div class="srow rt">${avatar(w, 30)}<b>${t}</b><small>${d}</small></div>`).join(''); },
-  rules: () => `<h3>World rules</h3><p>Five rules shape what every country can do. Each sits at one of three settings. At each summit (2029, 2032, 2035) players vote to move one rule by one step.</p>` +
+  rules: () => `<h3>World rules</h3><p>Five rules shape what every country can do. Each sits at one of three settings. At each summit (2029, 2032, 2035) you can propose moving one rule by one step, and one rival proposes too.</p>` +
     RULES.map(([ic, nm, pos], i) => `<div class="srow"><svg class="ico"><use href="#${ic}"/></svg><b>${nm}</b><span class="steps">${pos.map((p, j) => `<span class="${j === S.rules[i] ? 'on' : ''}">${p}</span>`).join('')}</span><small>${RULE_NOTE[i]}</small></div>`).join(''),
   rivals: () => { const rv = RIVALS(), held = (n) => Object.keys(AT).filter((r) => control(r) === n).map((r) => NAME[r]).join(', ') || 'none';
-    return `<h3>Standings vs par</h3><p>Par is the score an average player should have by this year. Above par means ahead. The top two face scrutiny at the summit, so their votes cost more. The bottom two get catch-up aid.</p><table class="tbl"><tr><th>Country</th><th>vs par</th><th>Regions held</th><th>Status</th></tr>` +
+    return `<h3>Standings vs par</h3><p>Par is the score an average player should have by this year. Above par means ahead. The top two face scrutiny at the summit, so their votes cost more. The bottom two, you or rivals, get catch-up aid. Each game deals the rivals a different pace, so the leader changes.</p><table class="tbl"><tr><th>Country</th><th>vs par</th><th>Regions held</th><th>Status</th></tr>` +
     rv.map(([n, v], i) => `<tr><td><span style="display:flex;align-items:center;gap:8px">${avatar(n, 30)}${n === P ? n + ' (you)' : n}</span></td><td>${v >= 0 ? '+' : ''}${v.toFixed(1)}</td><td>${held(n)}</td><td>${i < 2 ? 'Scrutiny' : i >= rv.length - 2 ? 'Aid' : ''}</td></tr>`).join('') + '</table>'; },
   watch: () => `<h3>Coming at year end</h3><p>Rivals show their next move a year ahead, and disasters are warned a year ahead, so you can respond first. All of these happen when you press End.</p>` +
     watchItems().map(([c, t, w, r]) => `<div class="srow" style="align-items:center"><span class="d" style="width:12px;height:12px;border-radius:${w ? '2px' : '50%'};background:${c};justify-self:center"></span><span style="display:flex;align-items:center;gap:8px">${esc(t)}<button class="show" data-r="${r}">Show on map</button></span></div>`).join(''),
@@ -573,13 +576,23 @@ function setupYear() {   // rivals show their next moves, a disaster is warned, 
   const ks = Object.keys(DIS), k = ks[Math.floor(rnd() * ks.length)], w = DIS[k].where[0] === 'HOME' ? [REG[P]] : DIS[k].where; S.warn = { [w[Math.floor(rnd() * w.length)]]: k };
   deal();
 }
-function newGame(p) { setPlayer(p); S = start(); S.started = true; simStart(); setupYear(); chrome(); draw(); }
+function dealPace() { const v = Object.values(TREND); for (let i = v.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [v[i], v[j]] = [v[j], v[i]]; } PACE = Object.fromEntries(Object.keys(TREND).map((n, i) => [n, v[i]])); }
+function newGame(p) { setPlayer(p); S = start(); S.started = true; dealPace(); simStart(); setupYear(); chrome(); draw(); }
 const MOVES = [['US','Americas','Europe'],['China','EastAsia','SEAsia'],['EU','Europe','Gulf'],['UAE','Gulf','SouthAsia'],['China','EastAsia','SouthAsia'],['US','Americas','Oceania'],['Australia','Oceania','SEAsia'],['Indonesia','SEAsia','Oceania'],['US','Americas','Gulf']];
+function rivalSummit() {   // a rival whose preferred rules differ from today's proposes one step; six in ten pass [ASM]
+  const who = Object.keys(TREND).filter((n) => n !== P && PREFS[n].some((v, i) => v !== S.rules[i]));
+  if (!who.length) return;
+  const n = who[Math.floor(rnd() * who.length)], opts = PREFS[n].map((v, i) => (v !== S.rules[i] ? i : -1)).filter((i) => i >= 0), i = opts[Math.floor(rnd() * opts.length)];
+  if (rnd() < .6) { S.rules[i] += Math.sign(PREFS[n][i] - S.rules[i]); S.rv[n] += .6; S.rivalRules = (S.rivalRules || 0) + 1; toast(`${n}'s proposal passed: ${RULES[i][1]} is now ${RULES[i][2][S.rules[i]]}`, n); }
+  else toast(`${n} proposed a change to ${RULES[i][1].toLowerCase()} rules, and it failed`, n);
+  chrome();
+}
 function newYear() {
   S.retal = []; S.prep = {}; S.hint = {};
   S.bud = Math.max(0, S.bud + 1.6 + (S.posture === 'Build' ? .6 : 0)); S.inf += S.posture === 'Deal' ? 2 : 1;
-  S.par += S.posture === 'Build' ? 1.2 : S.posture === 'Deal' ? 1 : .6;
-  for (const n of Object.keys(TREND)) if (n !== P) S.rv[n] += TREND[n] + (rnd() - .5) * 1.4;
+  S.par += S.posture === 'Build' ? 1.2 : 1;   // Deal and Defend earn 1 a year
+  const low = RIVALS().slice(-2).map(([n]) => n);   // rivals in the bottom two get catch-up aid too (+0.5 points, about what +1 budget earns you)
+  for (const n of Object.keys(TREND)) if (n !== P) S.rv[n] += PACE[n] + (rnd() - .5) * 1.4 + (low.includes(n) ? .5 : 0);
   if (S.year === 2035) { S.over = true; S.posture = null; S.left = 0; S.hand = []; S.intents = []; S.warn = {}; chrome(); draw();
     banner('Game over', `${P} ends ${(S.par >= 0 ? '+' : '') + S.par.toFixed(1)} vs par, rank ${rankOf(P) + 1} of 7`); $('end').disabled = false; S.plan = null; setTimeout(() => sheet('report'), 2700); return; }
   S.year += 1; S.posture = null; S.left = 0; S.placed = 0;
@@ -613,7 +626,9 @@ $('end').onclick = () => {
   // 3. retaliation for copying, or for picking a side
   S.retal.forEach((x) => step(2600, () => { S.bud = Math.max(0, S.bud + x.bud); S.par += x.par; bump(REG[P], '!'); ripple(REG[P], COL[x.who] || '#f2cf7a');
     toast(`Retaliation: ${x.text}${x.bud ? `, ${(-x.bud).toFixed(1)} budget` : ''}`); chrome(); }));
-  // 4. a new year
+  // 4. at a summit, one rival proposes a rule change too
+  if ([2029, 2032, 2035].includes(S.year)) step(1400, rivalSummit);
+  // 5. a new year
   step(2700, newYear);
 };
 // ---- the economy layer: the v3.2.4 rules engine (SIM) runs under the board ----
@@ -623,10 +638,12 @@ let SG = null, SCN = 'calm', PARS = {};
 const f1 = (x) => (Math.round(x * 10) / 10).toFixed(1), f2 = (x) => Number(x).toFixed(2), pct = (x) => `${Math.round(x * 100)}%`;
 const sgn = (x, d = 1) => `${x >= 0 ? '+' : '−'}${Math.abs(x).toFixed(d)}`;
 const yr = (t) => 2026 + t;
+const RULES41 = { profiles: true, recovery: true, pressure: true };   // v4.1: crisis profile, recovery after a crisis, rising pressure on the weak spot
+const GUARD_TEXT = { energy: 'Energy security', water: 'Infrastructure', cyber: 'R&D' };
 const BUCKET_SHORT = ['Infrastructure', 'R&D', 'Talent', 'Adoption', 'Frontier lab', 'Energy security'];
 function parFor(scn) {   // an all-bot game: par is what a bot would do in each seat
   if (PARS[scn]) return PARS[scn];
-  let s = SIM.newGame({ scenario: scn, seats: {} });
+  let s = SIM.newGame({ scenario: scn, seats: {}, rules: RULES41 });
   const out = Object.fromEntries(SIM.COUNTRIES.map((n) => [n, [SIM.scoreOf(s, n).score]])), P0 = Object.fromEntries(SIM.COUNTRIES.map((n) => [n, [s.hist[n][0].P]]));
   while (!SIM.isOver(s)) { const d = {}; for (const n of SIM.COUNTRIES) d[n] = SIM.botDecision(s, n); s = SIM.resolveTurn(s, d);
     for (const n of SIM.COUNTRIES) { out[n].push(SIM.scoreOf(s, n).score); P0[n].push(s.hist[n].at(-1).P); } }
@@ -639,7 +656,7 @@ function draftPlan() {   // the adviser drafts the plan a bot would choose; the 
   S.plan = { event: d.event, borrow: d.borrow, target: d.target, spend: d.spend.map((x) => +x.toFixed(2)), track: d.track, bt: { ...d.bt },
     pact: { accept: [...d.pact.accept], break: [], propose: null }, reform: false, why: d.why, seen: false };
 }
-function simStart() { SG = SIM.newGame({ scenario: SCN, seats: { [P]: 'human' } }); parFor(SCN); S.rep = null; S.lastRank = null; S.news = []; draftPlan(); }
+function simStart() { SG = SIM.newGame({ scenario: SCN, seats: { [P]: 'human' }, rules: RULES41 }); parFor(SCN); S.rep = null; S.lastRank = null; S.news = []; draftPlan(); }
 const planQ = () => SIM.previewBudget(SG, P, S.plan);
 // Resolve the year for every country: you play your plan, bots play theirs. Runs when you press End.
 function resolveEconomy() {
@@ -676,7 +693,8 @@ function metersHTML(ghost) {
   const t = SG.turn, m = SIM.crisisMeters(SG, P, t), cool = (k, c = SG.cool[P], tt = t) => k !== 'fiscal' && tt <= (c?.[k] ?? 0);
   return `<div class="meters4">${METERS4.map(([k, l]) => { const g = ghost?.m?.[k];
     return `<div class="m4c ${cool(k) ? 'cool' : tone(m[k])}"><b>${pct(m[k])}</b><small>${l}${cool(k) ? ' · safe' : ''}</small><span class="mt"><i class="ml"></i>${g === undefined ? '' : `<i class="mg ${tone(g)}" style="width:${Math.min(100, g / 1.25 * 100)}%"></i>`}<i class="mn" style="width:${Math.min(100, m[k] / 1.25 * 100)}%"></i></span>${g === undefined ? '' : `<small class="${g >= 1 && !cool(k, ghost.cool, t + 1) ? 'down' : ''}">next ${cool(k, ghost.cool, t + 1) ? 'safe' : pct(g)}</small>`}</div>`; }).join('')}</div>
-    <p><small>Crisis meters. Energy, water or cyber at 100% (the white line) at the start of a year means that crisis hits that year${t < SIM.CRISIS_FROM ? ` (none before ${yr(SIM.CRISIS_FROM)})` : ''}. Debt above 100% two years running means austerity: your base budget halves. "Next" is next year on this plan.</small></p>` +
+    <p><small>Crisis meters. Energy, water or cyber at 100% (the white line) at the start of a year means that crisis hits that year${t < SIM.CRISIS_FROM ? ` (none before ${yr(SIM.CRISIS_FROM)})` : ''}. Debt above 100% two years running means austerity: your base budget halves. "Next" is next year on this plan.</small></p>
+    <p><small><b>${P}'s weak spot: ${SIM.CRISES[SIM.CRISIS_PROFILE[P].weak].label.toLowerCase()}</b>, because of ${esc(SIM.CRISIS_PROFILE[P].why)}. From 2029 this meter rises ${Math.round(SIM.PRESSURE.rise*100)} points more each year. Put ${Math.round(SIM.PRESSURE.need*100)}% of your budget on ${GUARD_TEXT[SIM.CRISIS_PROFILE[P].weak]} each year to cancel it; less cancels part (now +${Math.round(SIM.pressureOf(P, SG.turn, SG.rec[P].guard || []).v*100)}%). After any crisis you recover: half the damage comes back the next year, and that meter reads 30% lower for two years.</small></p>` +
     (ghost ? METERS4.filter(([k]) => k !== 'fiscal' && ghost.m[k] >= 1 && !cool(k, ghost.cool, t + 1)).map(([k, l]) => `<div class="alert bad"><b>${l} crisis next year on this plan.</b> Fix: ${SIM.CRISES[k].fix}.</div>`).join('') : '');
 }
 function shockHTML() {
@@ -708,10 +726,12 @@ function planHTML() {
   return `<h3>National plan, ${yr(t)}</h3>
     <div class="hint">${avatar('adviser', 44)}<p>${S.plan.seen ? 'Your plan so far.' : 'I drafted this the way a cautious government would.'} <b>Goal for ${P}:</b> ${esc(SIM.PROFILE[P].goal)} Change anything, or keep it and press End on the board.</p></div>
     <div class="pbar"><button class="sm" data-pa="adv">Use the adviser's plan</button><button class="sm" data-pa="rep" ${S.rep ? '' : 'disabled'}>Last year's report</button></div>
-    <h4>Your country now</h4>${chainHTML(s)}${statsHTML()}
+    <p class="pnow"><b>${f2(Math.max(0, q.budget))}</b> to spend this year. Steps 1 to 4 below are this year's choices.</p>
+    <h4>Your country now</h4>${chainHTML(s)}<details class="more"><summary>All 12 numbers</summary>${statsHTML()}</details>
     <h4>World, shocks and crises</h4>${q.world ? `<div class="wev"><small>World event ${yr(t)}</small><b>${esc(q.world.name)}</b><span>${esc(q.world.text)}</span><small>Effect on ${P}: ${fx(q.worldFx)}.</small></div>` : ''}
     <p><small>World energy pressure ${f2(q.Gp)}${q.Gp > 1 ? ': demand is above supply, so importers pay more for fuel and power' : ': supply covers demand'}.</small></p>
-    ${q.crises.map((c) => `<div class="alert bad"><b>${SIM.CRISES[c].name} this year.</b> Your ${c} meter was full: ${fx(SIM.CRISES[c].effects)}.</div>`).join('')}
+    ${q.crises.map((c) => `<div class="alert bad"><b>${SIM.CRISES[c].name} this year.</b> Your ${c} meter was full: ${fx(SIM.CRISES[c].effects)}. Recovery: ${fx(SIM.RECOVERY[c].fx)} next year (${SIM.RECOVERY[c].text}), and this meter reads 30% lower for two years after.</div>`).join('')}
+    ${(q.sched || []).filter((x) => /^Recovery/.test(x.why)).map((x) => `<div class="alert ok"><b>${esc(x.why)} this year.</b> ${fx(x.fx)}.</div>`).join('')}
     ${metersHTML(projectMeters())}${shockHTML()}
     <h4>1. This year's headline</h4><p class="hl">${esc(card[0])}</p>
     ${['A', 'B'].map((k, i) => `<button class="opt${d.event === k ? ' on' : ''}" data-pa="ev" data-v="${k}"><b>${k}</b><span>${esc(card[i + 1])}<small>${esc(fx(SIM.eventEffects(SG, P, t, k) ? Object.entries(SIM.eventEffects(SG, P, t, k)).filter(([, v]) => Math.abs(v) > 1e-9) : []))}</small></span></button>`).join('')}
@@ -797,7 +817,7 @@ function reportHTML() {
     <h4>Why prosperity moved</h4><div class="drv">${Object.entries(ex).map(([k, v]) => `<span><small>${DRIVERS5[k]}</small><em><i class="${v >= 0 ? 'pos' : 'neg'}" style="width:${Math.abs(v) / mx * 50}%;${v >= 0 ? 'left:50%' : 'right:50%'}"></i></em><b>${sgn(v, 2)}</b></span>`).join('')}</div>
     <p><small>Each bar is that driver's exact share of the change, so they add up to ${sgn(dP, 2)}.</small></p>
     ${chainHTML(SG.st[P], { Power: a.Power, Grid: a.Grid, Water: a.Water, DC: a.DC, Chip: a.Chip })}
-    ${h.crises?.length ? h.crises.map((c) => `<div class="alert bad"><b>${SIM.CRISES[c].name}.</b> Your ${c} meter was full: ${fx(SIM.CRISES[c].effects)}.</div>`).join('') : ''}
+    ${h.crises?.length ? h.crises.map((c) => `<div class="alert bad"><b>${SIM.CRISES[c].name}.</b> Your ${c} meter was full: ${fx(SIM.CRISES[c].effects)}. Recovery: ${fx(SIM.RECOVERY[c].fx)} next year (${SIM.RECOVERY[c].text}), and this meter reads 30% lower for two years after.</div>`).join('') : ''}
     ${h.hit ? `<div class="alert bad"><b>${esc(h.shock)} hit you.</b></div>` : ''}
     ${w.map(([c, x]) => `<div class="alert ${c}">${x}</div>`).join('')}
     ${bt.length ? `<h4>Breakthroughs</h4>${bt.map(([id, x]) => `<p><b>${esc(SIM.BT[id].name)}</b>: owned by ${x.owner || 'a global consortium'}. You ${KIND[x.resp[P]]} it.</p>`).join('')}` : ''}
@@ -845,7 +865,7 @@ sheet = function (kind) {   // the plan and the report have their own buttons
 $('planB').onclick = () => sheet('plan');
 
 new ResizeObserver(() => $('pop').classList.remove('on')).observe(stage);
-setPlayer(P); simStart(); setupYear(); chrome(); draw();
+setPlayer(P); dealPace(); simStart(); setupYear(); chrome(); draw();
 // ---- opener ----
 let pick = P;
 let drawPick = () => { $('pick').innerHTML = Object.keys(TREND).map((k) => `<button role="radio" aria-checked="${k === pick}" data-k="${k}">${avatar(k, 52)}<span>${k}</span></button>`).join(''); $('pick').querySelectorAll('button').forEach((b) => b.onclick = () => { pick = b.dataset.k; drawPick(); }); };
