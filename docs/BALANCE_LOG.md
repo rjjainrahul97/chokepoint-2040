@@ -5,6 +5,24 @@ Method: `board/tools/run-sim.cjs` plays 25,088 games (7 countries x 2 scenarios 
 with random card choices. Plan styles: adviser (bot plan), tuned (adviser plus crisis avoidance), random, ignore (no spending).
 Weight 0.1 = economy points count as (score - bot pace) / 10 in the standings.
 
+## Run 3, 11 Dec 2026: crisis profiles and recovery (branch `balance-fixes`, not published)
+25,088 games each way, 0 errors. Same five fixes; profiles and recovery off, then on. Comeback report: `board/tools/comeback.py`.
+
+| Measure | Off | On |
+|---|---|---|
+| India player, Energy race: crises a game | 4.87 | 3.33 |
+| EU player, Energy race: crises a game | 1.62 | 1.25 |
+| India crisis damage, all-bot Energy race, in board points | 7.5 | 3.5 |
+| India player: mean rank / top-3 rate | 2.44 / 81% | 2.60 / 76% |
+| EU player: mean rank | 2.26 | 2.15 |
+| Field winner range (any seat) | 13 to 15% | 13 to 16% |
+| Player catch-up (bottom two in 2029 to top three) | 19% | 20% |
+
+Findings: recovery halves crisis damage but hardly moves rank, because par (a bot in the same seat) suffers and recovers
+the same way. India already ranked well in the Energy race (win 28 to 32%). Crises mostly come from weak plans: with the
+adviser's plan, UAE and Indonesia have none. US, China and Australia had no crises in any game. India's rank dips a little
+because its par seat recovers too.
+
 ## Run 2, 11 Dec 2026: five fixes on branch `balance-fixes` (not live)
 Fixes: 1 random rival pace each game; 2 Defend earns 1.0 a year, not 0.6; 3 bottom-two rivals get catch-up (+0.5 points);
 4 one rival proposes a rule change at each summit (passes 6 times in 10 [ASM]); 5 Energy race demand x2.0, not x1.5.

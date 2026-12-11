@@ -9,6 +9,7 @@ Read CLAUDE.md first (rules). Then load only the row you need.
 | Check or rerun balance | docs/BALANCE_LOG.md, docs/WORKFLOWS.md (stage 04) | board/tools/ |
 | Publish to the live site | docs/WORKFLOWS.md (stage 05) | the site repo, chokepoint/ |
 | See what changed and when | CHANGELOG.md | |
+| See what worked, what failed, what needs more work | docs/LEARNINGS.md | |
 | Check how easy the repo is to pick up | docs/ICM_CHECK.md | |
 | Work on the v3 playtest page | docs/V3_TURN_RESOLVER.md, docs/V3_PLAYTEST.md | v3/ |
 | Work on the 2035 or 2040 games | BUILD_STATE.md, docs/NEXT_VERSION_PLAN.md | src/, legacy-2040/ |

@@ -41,6 +41,8 @@ energy, talent and rules. The game has two layers that run each year:
 | Pacts (economy) | Bilateral deals with strings, run by rules | Bots and Japan offer 3-year pacts from 2028 to 2034 on fixed triggers; a bot offers only what it would sign. The player accepts or declines and may propose one a year; the other side answers by rule. Breaking: -0.1 confidence, -0.5 cash, partner returns with terms 1.5 times worse | `v3/pacts.js` |
 | World events | A shared world that moves | One event a year (AI agents, ransomware, small reactors, quantum scare, water shortages, energy spike, elections and more) | `v3/world.js` |
 | Crisis meters | Warn before damage | Debt (fiscal), energy, water, cyber. A meter at 1 or more at the start of a year triggers that crisis; none in the first two years; no repeat the next year. Ghost bars show next year's meters | `v3/world.js` meters |
+| Crisis profile (v4.1) | Each country faces different issues | Every country has one named weak spot, shown in its plan: US cyber, China water, EU energy, India energy, UAE water, Indonesia water, Australia cyber. The weak spot's meter is multiplied (for example EU energy x2.2); India's comes from its fuel imports | `v3/world.js` CRISIS_PROFILE |
+| Recovery (v4.1) | A way back after a crisis | The year after a crisis, half its main damage returns and confidence rises 0.05; for the two years after that, the same meter reads 30% lower. Bots recover the same way, so par includes it | `v3/world.js` RECOVERY, `v3/engine.js` |
 | Bots | Six believable rivals | Board: each rival gains points at its own pace a year plus noise, and makes the token moves it shows. Economy: rule-based budget, pact and breakthrough choices; they say one thing and do another | template `TREND`, `v3/bots.js` |
 | Par and bot pace | A fair yardstick across unequal hands | Par is an all-bot game of the same scenario. Economy points = (your economy score minus a bot's score in your seat that year) / 10 | template `parFor`, `econ` |
 | Scenarios | Replay with a different world | Calm world (normal energy demand) or Energy race (world energy demand 1.5 times faster) | `v3/data.js` SCENARIOS |
@@ -60,6 +62,8 @@ energy, talent and rules. The game has two layers that run each year:
 | Australia | Sun, land, minerals, allied chips; small talent base | Innovation 10, 2.5 a year from hosting |
 
 ## Known design gaps (11 Dec 2026)
+- US, China and Australia never hit a crisis (their weak-spot meters stay under 60%), so their profile is a label only.
+- A crisis barely moves the standings, because each country is scored against a bot in its own seat that suffers the same crisis.
 1. Region control does not score. Tokens show presence and soak disaster losses, but holding a region adds no points.
 2. The 2035 summit is labelled "counts double" but scores the same as the others.
 3. Goals are rarely met: in 25,088 test games UAE met its goal 26% of the time, Australia 1%, the other five never.

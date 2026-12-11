@@ -51,8 +51,30 @@ export const CRISES = {
 // groundwater, Australia's exposed online economy, the Gulf's water. 1 = average exposure.
 export const EXPOSURE = { EU: { energy: 2.2 }, Indonesia: { energy: 1.3, water: 2.0 }, Australia: { cyber: 1.25 }, UAE: { water: 1.1 } };
 
-export function meters({ n, s, Gp, t, stress, crisisThr, pendingH = 0 }) {
-  const k = C[n], x = { energy: 1, water: 1, cyber: 1, ...(EXPOSURE[n] || {}) };
+// Crisis profiles (opt-in, used by the board from v4.1): every country has one named weak spot, so each faces
+// different crises. India's energy exposure already comes from its fuel imports, so it needs no extra multiplier. [ASM]
+export const CRISIS_PROFILE = {
+  US: { weak: 'cyber', why: 'the largest online economy to attack', exp: { cyber: 1.3 } },
+  China: { weak: 'water', why: 'a dry north, where much of its industry and compute sits', exp: { water: 1.4 } },
+  EU: { weak: 'energy', why: 'it imports most of its gas', exp: { energy: 2.2 } },
+  India: { weak: 'energy', why: 'it imports most of its oil and gas', exp: {} },
+  UAE: { weak: 'water', why: 'almost every litre comes from desalination', exp: { water: 1.4 } },
+  Indonesia: { weak: 'water', why: "Jakarta's sinking groundwater and Java's thin grid", exp: { energy: 1.3, water: 2.0 } },
+  Australia: { weak: 'cyber', why: 'an exposed online economy', exp: { cyber: 1.25 } },
+};
+
+// Recovery (opt-in): the year after a crisis, half the main damage comes back and confidence bounces; for the two
+// years after that, the same meter reads 30% lower (lessons learned). This is the comeback after a crisis. [ASM]
+export const RECOVERY = {
+  energy: { fx: [['Power', 0.75], ['Conf', 0.05]], text: 'emergency power build-out' },
+  water: { fx: [['DC', 0.5], ['Conf', 0.05]], text: 'water recycling for data centres' },
+  cyber: { fx: [['Cash', 0.75], ['Conf', 0.05]], text: 'insurance pay-outs and rebuilt systems' },
+};
+export const LESSON = 0.7, LESSON_YEARS = 2;
+
+export function meters({ n, s, Gp, t, stress, crisisThr, pendingH = 0, profiles = false, lessons = {} }) {
+  const k = C[n], x = { energy: 1, water: 1, cyber: 1, ...((profiles ? CRISIS_PROFILE[n]?.exp : EXPOSURE[n]) || {}) };
+  for (const c of Object.keys(lessons)) if (lessons[c] >= t) x[c] *= LESSON;
   // Energy security already contracted (paid for, not yet online) counts half: markets see it coming.
   const H = Math.min(10, s.H + 0.5 * pendingH);
   return {

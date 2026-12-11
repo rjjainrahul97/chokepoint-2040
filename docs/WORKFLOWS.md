@@ -30,7 +30,8 @@ Output: test summary. Audit: 0 failures. Add a smoke check for every new feature
 
 ## 04 Balance
 Steps: `npm run sim:board` (about 2 minutes on 4 cores, 25,088 games). Compare with the top run in BALANCE_LOG.md.
-Output: a new top section in docs/BALANCE_LOG.md (raw JSON stays out of Git). Audit: say plainly if any measure got worse.
+For crisis comeback by seat: `python3 board/tools/comeback.py '<raw results>/sh*.json'`.
+Output: a new top section in docs/BALANCE_LOG.md (raw JSON stays out of Git); add what you learned to docs/LEARNINGS.md. Audit: say plainly if any measure got worse.
 
 ## 05 Deploy
 Live URL: https://rjjainrahul97.github.io/chokepoint/ (Rahul's site repo, folder chokepoint/). Same file also serves at /chokepoint-2040/board/.
