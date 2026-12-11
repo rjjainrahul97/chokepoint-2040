@@ -1,0 +1,901 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Chokepoint board mock</title>
+<meta name="claude:search" content="A one-screen mock of the Chokepoint strategy board game: the world map sits at the top with labelled panels for world rules, standings and coming moves below it, region markers show who holds each region, arrows show rivals' next moves, and a hand of cards sits at the bottom. Pick a posture, tap a region to place tokens, play cards and end the year to see a disaster strike and a summit begin. Each year you also set a national plan: six budget lines, crisis meters for debt, energy, water and cyber, a research race for breakthroughs, and pacts, while bots run the other six countries; a year report explains what moved. It plays like a digital area-control board game with an economy underneath.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: a strategy table at night; calm, exact, a little tense.
+   IDEA: a digital board game: the map is the whole screen, everything else floats on its edges.
+   PICTURE: the India-view world map with glowing region markers, rival arrows and disaster badges.
+   COLOUR and TYPE: deep sea teal, the game's seven country colours, amber for you; Barlow Condensed numbers, Barlow text.
+   LAYOUT: thin top bar (years, your stats), map in the middle with rule dials left and rivals right, hand and posture at the bottom. */
+:root{color-scheme:dark;--bg:#081319;--panel:rgba(12,27,34,.86);--edge:#294550;--ink:#e9eeef;--muted:#9eafb8;--you:#e9ba7c;--good:#8ccfb5;--warn:#f2cf7a;--bad:#ef9e91;--water:#7fd1e6}
+:root[data-theme=light],:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+html,body{height:100%;margin:0;overflow:hidden;background:var(--bg);color:var(--ink);font:15px/1.4 Barlow,system-ui,sans-serif}
+button{font:inherit;color:inherit;cursor:pointer}
+button:focus-visible,.hub:focus-visible{outline:2px solid var(--you);outline-offset:2px}
+.app{position:fixed;inset:0;display:grid;grid-template-rows:auto auto minmax(0,1fr) auto}
+.ico{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:none}
+/* top bar */
+.bar{display:flex;align-items:center;gap:10px 16px;padding:8px 14px;background:linear-gradient(#0c1d24,#0a171d);border-bottom:1px solid var(--edge);flex-wrap:wrap}
+.brand{font:700 22px "Barlow Condensed",sans-serif}
+.yrs{flex:1 1 300px;display:grid;justify-items:center;gap:2px;border:0;background:none;padding:2px;border-radius:10px}.yrs:hover,.stat:hover{background:#163039}
+.cap{font:500 11px Barlow,sans-serif;color:var(--muted);letter-spacing:.02em}
+.years{display:flex;gap:3px;justify-content:center}
+.yr{position:relative;width:34px;height:28px;display:grid;place-items:center;border-radius:7px;background:#12262e;color:var(--muted);font:600 14px "Barlow Condensed",sans-serif}
+.yr.past{opacity:.45}.yr.now{background:var(--you);color:#081319}
+.yr.sum::after{content:"";position:absolute;bottom:-5px;width:7px;height:7px;background:var(--good);transform:rotate(45deg)}.yr.dbl::after{background:var(--warn)}
+.stats{display:flex;gap:6px}
+.stat{display:grid;justify-items:center;gap:0;padding:3px 10px;border-radius:10px;border:1px solid var(--edge);background:#12262e;white-space:nowrap}
+.stat .v{display:flex;align-items:center;gap:5px;font:600 17px "Barlow Condensed",sans-serif}
+.stat .ico{width:16px;height:16px;color:var(--muted)}
+.stat.par .v{color:var(--good)}
+/* stage */
+.stage{position:relative;overflow:hidden;width:min(100%,calc(52vh*1000/470));aspect-ratio:1000/470;margin:0 auto}
+.legend{position:absolute;left:8px;bottom:8px;display:flex;align-items:center;gap:5px;padding:4px 10px;border-radius:99px;border:1px solid var(--edge);background:var(--panel);font-size:13px}
+#board{position:absolute;inset:0;width:100%;height:100%}
+.grat path{stroke:#10262e;stroke-width:.6}.land{fill:#183039;stroke:#24404a;stroke-width:.5}
+.ctry{stroke:#081319;stroke-width:.7;opacity:.78}
+.lnk{fill:none;stroke:#e9eeef;stroke-width:1;stroke-dasharray:2 4;opacity:.28}
+.lane{fill:#081319;stroke:var(--warn);stroke-width:1.6}
+.lbl{font:600 10.5px Barlow,sans-serif;fill:#cfd9dc;paint-order:stroke;stroke:#081319;stroke-width:3px;text-anchor:middle}
+.lbl.w{fill:var(--warn);text-anchor:start}
+.hub{cursor:pointer}.hub .base{fill:#081319;stroke:#081319;stroke-width:2}
+.hub .core{stroke:#081319;stroke-width:1.5}.hub .n{font:700 14px "Barlow Condensed",sans-serif;fill:#081319;text-anchor:middle}
+.hub .halo{fill:none;stroke:none}
+.hub.reach .halo{fill:none;stroke:var(--you);stroke-width:2;stroke-dasharray:3 3;animation:spin 6s linear infinite;transform-box:fill-box;transform-origin:center}
+.hub.lost .base{stroke:var(--bad);stroke-dasharray:3 2}
+@keyframes spin{to{transform:rotate(360deg)}}
+.intent path{fill:none;stroke-width:2.4;stroke-dasharray:6 5;animation:march 1s linear infinite}
+@keyframes march{to{stroke-dashoffset:-11}}
+.chip{font:700 11px "Barlow Condensed",sans-serif}
+.badge circle{stroke:#081319;stroke-width:1.5}.badge .ico2{fill:none;stroke:#081319;stroke-width:1.6;stroke-linecap:round}
+.pulse{animation:pulse 1.4s ease-in-out infinite;transform-box:fill-box;transform-origin:center}
+@keyframes pulse{50%{transform:scale(1.18);opacity:.7}}
+@media (prefers-reduced-motion:reduce){.pulse,.intent path,.hub.reach .halo{animation:none}}
+/* panels under the map */
+.info{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;padding:8px 14px;min-height:0;overflow:hidden}
+.panel{display:flex;flex-direction:column;gap:5px;min-height:0;overflow:hidden;padding:8px 12px;border-radius:12px;border:1px solid var(--edge);background:#0d1f27;text-align:left;align-content:start}
+.panel:hover{border-color:#4a7584;background:#102730}
+.ph{display:flex;align-items:center;gap:6px;font:600 15px Barlow,sans-serif}.ph .ico{color:var(--you)}
+.ph .x{margin-left:auto;display:flex;align-items:center;gap:3px;font:500 12px Barlow,sans-serif;color:var(--muted)}.ph .x .ico{width:14px;height:14px;color:var(--muted)}
+.dial{display:grid;grid-template-columns:20px 64px auto minmax(0,1fr);align-items:center;gap:8px;padding:1px 4px;border-radius:8px;font-size:13px}
+.dial .ico{color:#cfd9dc}.dial .set{color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.wl{display:grid;grid-template-columns:12px minmax(0,1fr);gap:7px;align-items:center;font-size:13px}.wl .d{width:10px;height:10px;border-radius:50%}
+.wl .d.w{border-radius:2px;transform:rotate(45deg)}
+#dials,#rivals,#watch{display:grid;gap:4px}
+.pips{display:flex;gap:3px}.pips i{width:14px;height:8px;border-radius:3px;background:#24404a}.pips i.on{background:var(--ink)}
+.dial.hot{background:#2b3b1f;box-shadow:0 0 0 1px var(--good)}
+.rv{display:grid;grid-template-columns:20px minmax(0,1fr) 60px 36px 16px;align-items:center;gap:6px;font-size:13px}.rv .num{text-align:right;font:600 14px "Barlow Condensed",sans-serif}
+.rv .d{width:10px;height:10px;border-radius:50%}.rv.me{font-weight:600}
+.mb{position:relative;height:6px;border-radius:3px;background:#24404a}.mb i{position:absolute;top:0;bottom:0;border-radius:3px}.mb::after{content:"";position:absolute;left:50%;top:-2px;bottom:-2px;width:1px;background:var(--muted)}
+.rv .ico{width:16px;height:16px}.rv .s{color:var(--bad)}.rv .a{color:var(--good)}
+/* popover, toast, banner */
+.pop{position:fixed;z-index:8;width:216px;padding:10px 12px;background:#0e2129;border:1px solid var(--edge);border-radius:12px;box-shadow:0 12px 30px rgba(0,0,0,.5);display:none}
+.pop.on{display:block}.pop h3{margin:0;font:600 19px "Barlow Condensed",sans-serif}
+.pop .who{font-size:13px;color:var(--muted)}.pop .slots{display:flex;gap:5px;margin:8px 0;align-items:center}
+.pop .slots i{width:16px;height:16px;border-radius:4px;border:1px dashed var(--edge)}.pop .slots i.p{border:0}.pop .slots i.t{border-radius:50%;border:4px solid}.pop .slots i.e{border-radius:50%}
+.pop p{margin:0 0 8px;font-size:13px;color:var(--muted)}
+.pop .go{width:100%;min-height:40px;border:0;border-radius:9px;background:var(--you);color:#081319;font-weight:600}
+.pop .go:disabled{background:#24404a;color:var(--muted);cursor:default}
+.toast{position:absolute;left:50%;top:12px;transform:translateX(-50%);max-width:min(440px,80%);padding:8px 14px;border-radius:10px;background:#0e2129;border:1px solid var(--edge);font-size:14px;opacity:0;pointer-events:none;text-align:center}
+.banner{position:absolute;inset:0;display:grid;place-items:center;pointer-events:none;opacity:0}
+.banner div{padding:14px 28px;border-radius:14px;background:rgba(8,19,25,.9);border:1px solid var(--good);text-align:center}
+.banner b{display:block;font:700 34px "Barlow Condensed",sans-serif;color:var(--good)}
+/* dock */
+.dock{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:end;gap:12px;padding:8px 14px 10px;background:linear-gradient(#0a171d,#071116);border-top:1px solid var(--edge)}
+.post{display:flex;gap:8px}
+.pb{display:grid;justify-items:center;gap:2px;width:64px;padding:6px 0;border-radius:12px;border:1px solid var(--edge);background:#12262e;font-size:12px}
+.pb .ico{width:26px;height:26px}.pb[aria-pressed=true]{background:var(--you);color:#081319;border-color:var(--you)}
+.left{font:600 13px Barlow,sans-serif;color:var(--muted);margin-top:4px;display:flex;gap:4px;align-items:center}
+.tk{display:inline-block;width:12px;height:12px;border-radius:50%;border:3px solid var(--you)}
+.hand{display:flex;justify-content:center;height:112px;position:relative}
+.card{position:relative;width:118px;height:150px;margin:0 -10px;padding:10px;border-radius:12px;background:#f4efe3;color:#1d1d1d;text-align:left;border:0;box-shadow:0 6px 16px rgba(0,0,0,.5);transform:translateY(16px) rotate(var(--r));transition:transform .18s}
+.card:hover,.card:focus-visible{transform:translateY(-18px) rotate(0) scale(1.04);z-index:2}
+.card .top{height:6px;border-radius:3px;margin-bottom:8px}
+.card .ico{width:30px;height:30px;color:#1d1d1d}
+.av{display:block;flex:none;clip-path:circle(50%)}.card .av{margin-top:-2px}.card b{display:block;font:700 16px/1.1 "Barlow Condensed",sans-serif;margin-top:4px}
+.card small{display:block;font-size:12px;color:#555;margin-top:3px;line-height:1.25}
+.end{min-height:56px;padding:0 20px;border-radius:14px;border:0;background:var(--good);color:#081319;font:700 20px "Barlow Condensed",sans-serif;display:flex;align-items:center;gap:8px}
+.end:disabled{opacity:.5;cursor:default}
+/* card zoom */
+.modal{position:fixed;inset:0;z-index:9;display:none;place-items:center;background:rgba(4,10,13,.72)}
+.modal.on{display:grid}
+.big{width:min(300px,86vw);padding:18px;border-radius:16px;background:#f4efe3;color:#1d1d1d;box-shadow:0 20px 60px rgba(0,0,0,.6)}
+.big.sheet{position:relative;width:min(580px,94vw);max-height:88vh;overflow:auto;background:#0e2129;color:var(--ink);border:1px solid var(--edge)}
+.big.sheet .ico{width:22px;height:22px;color:var(--you)}.big.sheet p{color:var(--muted)}
+.close{position:absolute;top:10px;right:10px;width:36px;height:36px;border-radius:50%;border:1px solid var(--edge);background:#12262e;font-size:20px;line-height:1}
+.srow{display:grid;grid-template-columns:24px minmax(0,1fr);gap:4px 10px;padding:10px 0;border-top:1px solid var(--edge)}
+.srow b{font-weight:600}.srow small{grid-column:2;color:var(--muted);font-size:13px}
+.steps{grid-column:2;display:flex;gap:4px;flex-wrap:wrap}.steps span{padding:2px 8px;border-radius:99px;background:#1a323b;font-size:12px;color:var(--muted)}.steps span.on{background:var(--ink);color:#081319;font-weight:600}
+.tbl{width:100%;border-collapse:collapse;font-size:14px}.tbl td,.tbl th{padding:6px 4px;border-top:1px solid var(--edge);text-align:left}.tbl th{color:var(--muted);font-weight:500;font-size:12px}
+.show{margin-left:auto;padding:3px 10px;border-radius:99px;border:1px solid var(--edge);background:#12262e;font-size:12px}
+.who{display:flex;align-items:center;gap:10px;margin-bottom:4px}.who small{font-size:13px;color:#555}
+.help.wide{width:auto;padding:0 12px;border-radius:17px;font-size:14px}
+.big.prop{padding-top:22px}.big.prop .spk{display:flex;gap:12px;align-items:flex-start;margin:4px 40px 12px 0}
+.big.prop .spk .av{flex:none;border-radius:50%;box-shadow:0 0 0 3px var(--edge)}
+.big.prop .bub{position:relative;flex:1;background:#f4efe3;color:#1d1d1d;border-radius:14px;padding:10px 12px}
+.big.prop .bub:before{content:'';position:absolute;left:-8px;top:24px;border:8px solid transparent;border-right-color:#f4efe3;border-left:0}
+.big.prop .bub small{display:block;font-size:12.5px;color:#555}.big.prop .bub b{display:block;font:700 23px "Barlow Condensed",sans-serif;line-height:1.1}
+.big.prop .bub p{margin:4px 0 0;color:#1d1d1d;font-size:15px}
+.terms{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:10px}.terms div{background:#14303a;border-radius:10px;padding:8px 10px;font-size:14px}
+.terms b{display:block;font-size:11.5px;color:var(--muted);text-transform:uppercase;letter-spacing:.05em;margin-bottom:2px}
+.hint{display:flex;gap:10px;align-items:center;background:#2b2412;border:1px solid var(--warn);border-radius:12px;padding:8px 10px;margin-bottom:10px}
+.hint .av{flex:none;border-radius:50%}.big.sheet .hint p{margin:0;color:var(--ink);font-size:14px}.hint b{color:var(--warn)}
+.big.prop .opts button{background:#14303a;color:var(--ink);border-color:var(--edge)}.big.prop .opts button span{color:var(--muted)}.big.prop .opts button:disabled{opacity:.45}
+.big.sheet h4{margin:14px 0 6px;font:700 18px "Barlow Condensed",sans-serif}
+.deck{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:8px}
+.deck button{display:flex;gap:8px;align-items:center;text-align:left;background:#14303a;border:1px solid var(--edge);border-left:5px solid var(--c);border-radius:10px;padding:6px 8px;min-height:50px;font-size:14px}
+.deck .av{flex:none;border-radius:50%}.deck small{display:block;color:var(--muted);font-size:12px}
+.srow.rt{grid-template-columns:34px minmax(0,1fr);align-items:center}.srow.rt .av{border-radius:50%;grid-row:span 2}
+@media (max-width:560px){.terms{grid-template-columns:1fr}.big.prop .spk .av{width:60px;height:60px}}
+.help{width:34px;height:34px;border-radius:50%;border:1px solid var(--edge);background:#12262e;font:700 16px Barlow,sans-serif}
+/* opener and tutorial */
+.opener{position:fixed;inset:0;z-index:40;display:grid;place-items:center;padding:16px;background:radial-gradient(ellipse at 50% 30%,#123341,#081319 70%);overflow:auto}
+.op{width:min(760px,100%);text-align:center}
+.op h1{margin:0;font:700 clamp(44px,9vw,84px)/1 "Barlow Condensed",sans-serif;letter-spacing:.02em}.op h1 span{color:var(--you)}
+.op .tag{margin:6px 0 14px;font-size:clamp(16px,2.4vw,20px);color:#cfd9dc}
+.why{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:0 0 16px;text-align:left}
+.why div{padding:10px 12px;border-radius:12px;background:#0e2129;border:1px solid var(--edge);font-size:14px;color:var(--muted)}.why b{display:block;color:var(--ink);font-size:15px;margin-bottom:2px}
+.pickh{font:600 13px Barlow,sans-serif;color:var(--muted);text-transform:uppercase;letter-spacing:.06em;margin:4px 0 6px}
+.pick{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;margin-bottom:8px}
+.pick button{display:grid;justify-items:center;gap:4px;width:82px;padding:6px 4px;border-radius:12px;border:2px solid var(--edge);background:#0e2129;font-size:13px}
+.pick button .av{border-radius:50%}.pick button[aria-checked="true"]{border-color:var(--you);background:#2a2416;box-shadow:0 0 0 3px rgba(233,186,124,.25)}
+.pnote{margin:0 0 8px;font-size:13px;color:var(--warn)}
+.cast{display:flex;flex-wrap:wrap;justify-content:center;gap:10px 6px;margin-bottom:18px}
+.cast figure{margin:0;width:78px;display:grid;justify-items:center;gap:3px;font-size:11.5px;color:var(--muted);line-height:1.2}
+.cast figure .av{transition:transform .2s}.cast figure:hover .av{transform:translateY(-4px) rotate(-4deg)}
+.opb{display:flex;gap:10px;justify-content:center;flex-wrap:wrap}
+.opb button{min-height:48px;padding:0 22px;border-radius:12px;font:700 19px "Barlow Condensed",sans-serif;border:1px solid var(--edge);background:#12262e}
+.opb .go1{background:var(--you);color:#081319;border-color:var(--you)}
+.spot{position:fixed;z-index:30;border-radius:12px;box-shadow:0 0 0 9999px rgba(4,10,13,.72);outline:2px solid var(--you);pointer-events:none;transition:all .35s ease}
+.coach{position:fixed;z-index:31;width:min(360px,92vw);display:grid;grid-template-columns:58px minmax(0,1fr);gap:10px;padding:12px;border-radius:14px;background:#0e2129;border:1px solid var(--you);box-shadow:0 14px 40px rgba(0,0,0,.6);transition:top .35s,left .35s}
+.coach b{font:600 17px "Barlow Condensed",sans-serif}.coach p{margin:2px 0 8px;font-size:14px;color:#cfd9dc}
+.cn{display:flex;gap:6px;align-items:center}.cn span{margin-right:auto;font-size:12px;color:var(--muted)}
+.cn button{min-height:34px;padding:0 12px;border-radius:9px;border:1px solid var(--edge);background:#12262e;font-size:13px}.cn .nx{background:var(--you);color:#081319;border-color:var(--you);font-weight:600}
+@media(max-width:620px){.why{grid-template-columns:1fr}.cast figure{width:64px}.pick button{width:70px}}
+.big .ico{width:44px;height:44px;color:#1d1d1d}.big h3{margin:6px 0 4px;font:700 26px "Barlow Condensed",sans-serif}.big p{margin:0 0 12px;font-size:15px}
+.opts{display:grid;gap:8px}.opts button{min-height:44px;border-radius:10px;border:1px solid #c9bfa8;background:#fffaf0;font-weight:600;text-align:left;padding:0 12px}
+.opts button span{font-weight:400;color:#666;font-size:13px}
+.fly{position:fixed;z-index:20;width:16px;height:16px;border-radius:50%;border:4px solid var(--you);pointer-events:none}
+.float{position:absolute;z-index:6;font:700 18px "Barlow Condensed",sans-serif;color:var(--you);pointer-events:none}
+@media(max-width:760px){.info{grid-template-columns:1fr 1fr}.info .panel.w{grid-column:span 2}.dial{grid-template-columns:20px auto minmax(0,1fr)}.dial .nm{display:none}.ph .x span{display:none}.info{grid-template-rows:auto minmax(0,1fr)}.hand{height:auto;gap:8px;align-items:stretch}.card{flex:1 1 0;max-width:150px;width:auto;height:auto;min-height:84px;margin:0;padding:8px;transform:none;display:flex;flex-direction:column;align-items:center;text-align:center}.card:hover,.card:focus-visible{transform:translateY(-3px)}.card .top{width:100%;margin-bottom:6px}.card b{font-size:15px}.card small{display:none}.pb{width:52px}.pb span{display:none}.end{padding:0 12px;font-size:17px}.brand{display:none}}
+@media(max-width:560px){.rv{grid-template-columns:20px minmax(0,1fr) 34px 16px}.rv .mb{display:none}.rv{font-size:12.5px}.rv .av{width:16px;height:16px}#dials,#rivals,#watch{gap:2px}.dial,.rv,.wl{min-height:16px}.wl{font-size:12.5px}.ph{font-size:14px}.info{gap:6px;padding:6px 8px}.panel{padding:6px 8px}.cap{display:none}.legend span{display:none}
+ .dock{grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"hand hand" "post end";align-items:center;gap:8px 10px;padding:8px 10px}.hand{grid-area:hand;width:100%}.pw{grid-area:post}.end{grid-area:end;min-height:48px}.pb{padding:4px 0}.pb .ico{width:22px;height:22px}.left{margin-top:2px}.yr{width:26px}.stat{padding:3px 7px;font-size:14px}}
+@media(max-height:620px){.hand{height:70px}.card{height:110px}.panel>:not(.ph){display:none}}
+
+.stat.plan .v{color:var(--you)}.stat.plan.fresh{border-color:var(--you);box-shadow:0 0 0 2px rgba(233,186,124,.35)}
+.prof{max-width:560px;margin:2px auto 8px;display:grid;gap:3px;text-align:left;font-size:14px;color:var(--muted)}.prof b{color:var(--you);font:700 18px "Barlow Condensed",sans-serif}.prof i{font-style:normal;color:var(--ink)}
+.scn{display:flex;gap:6px;justify-content:center;align-items:center;margin:0 0 12px;font-size:14px;color:var(--muted)}.scn button{min-height:36px;padding:0 14px;border-radius:999px;border:1px solid var(--edge);background:#0e2129}.scn button[aria-checked="true"]{border-color:var(--you);background:#2a2416;color:var(--you)}
+.big.sheet .go1{display:block;width:100%;min-height:46px;margin-top:14px;border-radius:12px;border:1px solid var(--you);background:var(--you);color:#081319;font:700 19px "Barlow Condensed",sans-serif}
+.pbar{display:flex;gap:8px;flex-wrap:wrap;margin:0 0 8px}.sm{min-height:34px;padding:0 12px;border-radius:10px;border:1px solid var(--edge);background:#12262e;color:var(--ink);font-size:14px}.sm.on{border-color:var(--you);background:#2a2416;color:var(--you)}.sm:disabled{opacity:.45}
+.alert{margin:6px 0;padding:8px 10px;border-radius:10px;border:1px solid var(--edge);background:#12262e;font-size:14px;color:var(--ink)}.alert.bad{border-color:var(--bad);background:#33201d}.alert.warn{border-color:var(--warn);background:#2b2412}.alert.ok{border-color:var(--good);background:#15302a}
+.up{color:var(--good)}.down{color:var(--bad)}
+.chain{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;margin:6px 0 2px}.lk{display:grid;justify-items:center;gap:2px;font-size:12px;color:var(--muted)}.lk i{display:block;width:70%;align-self:end;background:var(--good);border-radius:4px 4px 0 0;min-height:4px}.lk{height:96px;grid-template-rows:1fr auto auto}.lk.weak i{background:var(--bad)}.lk.weak small{color:var(--bad)}.lk b{color:var(--ink);font-size:14px}.lk em{font-style:normal;font-size:11px;margin-left:3px}
+.st12{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin:8px 0}.st12 span{display:grid;padding:6px 8px;border-radius:8px;background:#12262e}.st12 b{font:600 17px "Barlow Condensed",sans-serif}.st12 small{color:var(--muted);font-size:11px;line-height:1.2}
+.meters4{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin:6px 0}.m4c{display:grid;gap:2px;padding:6px 8px;border-radius:8px;background:#12262e;border:1px solid var(--edge)}.m4c b{font:600 18px "Barlow Condensed",sans-serif}.m4c small{font-size:11px;color:var(--muted)}
+.m4c.m2 b{color:var(--good)}.m4c.m3 b{color:var(--warn)}.m4c.m4{border-color:var(--bad)}.m4c.m4 b{color:var(--bad)}.m4c.cool b{color:var(--water)}
+.mt{position:relative;display:block;height:8px;border-radius:4px;background:#0a1a20;overflow:hidden}.mt .mn{position:absolute;left:0;top:0;bottom:0;background:var(--warn);opacity:.9}.mt .mg{position:absolute;left:0;top:0;bottom:0;background:var(--muted);opacity:.35}.mt .ml{position:absolute;left:80%;top:0;bottom:0;width:2px;background:#fff;z-index:2}
+.wev{display:grid;gap:2px;margin:6px 0;padding:8px 10px;border-radius:10px;background:#162a33;border-left:4px solid var(--water)}.wev.bt{border-left-color:var(--you)}.wev b{font:700 18px "Barlow Condensed",sans-serif}.wev span{font-size:14px}.wev small{color:var(--muted);font-size:12px}
+.hl{font:600 17px Barlow,sans-serif;color:var(--ink)!important}
+.opt{display:grid;grid-template-columns:34px minmax(0,1fr);gap:8px;width:100%;text-align:left;margin:4px 0;padding:8px 10px;border-radius:10px;border:1px solid var(--edge);background:#12262e;color:var(--ink);font-size:14px}.opt b{font:700 18px "Barlow Condensed",sans-serif;color:var(--muted)}.opt small{display:block;color:var(--muted);font-size:12px;margin-top:2px}.opt.on{border-color:var(--you);background:#2a2416}.opt.on b{color:var(--you)}
+.offer{display:grid;grid-template-columns:34px minmax(0,1fr);gap:8px;margin:6px 0;padding:8px 10px;border-radius:10px;border:1px solid var(--edge);background:#12262e;font-size:14px}.offer .av{border-radius:50%}.offer small{display:block;color:var(--muted);font-size:12px;margin:2px 0 6px}
+.seg{display:inline-flex;border:1px solid var(--edge);border-radius:10px;overflow:hidden;vertical-align:middle}.seg button{min-height:34px;min-width:44px;padding:0 12px;border:0;background:#12262e;color:var(--ink);font-size:14px}.seg button.on{background:var(--you);color:#081319;font-weight:600}
+.sel select{margin-left:4px;min-height:34px;border-radius:8px;border:1px solid var(--edge);background:#12262e;color:var(--ink);max-width:100%}
+.money{display:flex;gap:10px;align-items:center;margin:6px 0;padding:8px 10px;border-radius:10px;background:#2a2416;border:1px solid var(--you)}.money b{font:700 30px "Barlow Condensed",sans-serif;color:var(--you)}.money span{display:grid;font-size:14px}.money small{color:var(--muted);font-size:12px}
+.sl{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 8px;margin:8px 0;padding-top:6px;border-top:1px solid var(--edge)}.sl label{font-weight:600}.sl output{font:600 17px "Barlow Condensed",sans-serif;color:var(--you)}.sl input{grid-column:1/-1;width:100%;accent-color:var(--you);min-height:28px}.sl small{grid-column:1/-1;color:var(--muted);font-size:12px}.sl .trk{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:4px;align-items:center;font-size:13px;color:var(--muted)}
+.spent{height:10px;border-radius:5px;background:#0a1a20;overflow:hidden;margin-top:8px}.spent i{display:block;height:100%;background:var(--good)}.spent i.over{background:var(--bad)}
+.drv{display:grid;gap:4px;margin:6px 0}.drv span{display:grid;grid-template-columns:130px minmax(0,1fr) 54px;gap:6px;align-items:center;height:24px;font-size:13px}.drv small{color:var(--muted)}.drv em{position:relative;height:12px;border-left:0;background:linear-gradient(90deg,transparent calc(50% - 1px),var(--edge) calc(50% - 1px),var(--edge) calc(50% + 1px),transparent calc(50% + 1px))}.drv i{position:absolute;top:0;height:12px;border-radius:3px}.drv i.pos{background:var(--good)}.drv i.neg{background:var(--bad)}.drv b{text-align:right;font-weight:600}
+.paper{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:8px 0}.paper article{transform:rotate(var(--tilt));background:#f4efe3;color:#1d1d1d;padding:8px 10px;border-radius:4px;box-shadow:0 4px 14px rgba(0,0,0,.4)}.paper header{display:flex;justify-content:space-between;gap:6px;border-bottom:2px solid #1d1d1d;font:700 13px Georgia,serif}.paper header small{font:400 11px Barlow,sans-serif;color:#555}.paper h5{margin:6px 0 4px;font:700 15px Georgia,serif;line-height:1.2}.big.sheet .paper p{margin:0;font-size:12px;color:#444}
+.tbl tr.me td{color:var(--you);font-weight:600}
+details summary{cursor:pointer;color:var(--muted);margin:10px 0 4px}
+@media(max-width:560px){.st12{grid-template-columns:repeat(2,minmax(0,1fr))}.meters4{grid-template-columns:repeat(2,minmax(0,1fr))}.paper{grid-template-columns:1fr}.drv span{grid-template-columns:96px minmax(0,1fr) 48px}.stat.plan .cap{display:none}}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+ <symbol id="i-chip" viewBox="0 0 24 24"><rect x="7" y="7" width="10" height="10" rx="1.5"/><path d="M10 3v4M14 3v4M10 17v4M14 17v4M3 10h4M3 14h4M17 10h4M17 14h4"/></symbol>
+ <symbol id="i-scale" viewBox="0 0 24 24"><path d="M12 4v16M7 20h10M5 8h14M5 8l-3 6a3 3 0 0 0 6 0zM19 8l-3 6a3 3 0 0 0 6 0z"/></symbol>
+ <symbol id="i-data" viewBox="0 0 24 24"><ellipse cx="12" cy="6" rx="7" ry="3"/><path d="M5 6v12c0 1.7 3.1 3 7 3s7-1.3 7-3V6M5 12c0 1.7 3.1 3 7 3s7-1.3 7-3"/></symbol>
+ <symbol id="i-lock" viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></symbol>
+ <symbol id="i-pass" viewBox="0 0 24 24"><rect x="5" y="3" width="14" height="18" rx="2"/><circle cx="12" cy="10" r="3"/><path d="M8.5 17h7"/></symbol>
+ <symbol id="i-build" viewBox="0 0 24 24"><path d="M3 21h18M6 21V11l5 3V9l5 3V5h3v16"/></symbol>
+ <symbol id="i-deal" viewBox="0 0 24 24"><path d="M9 15l-2.5 2.5a3.5 3.5 0 0 1-5-5L5 9a3.5 3.5 0 0 1 5 0M15 9l2.5-2.5a3.5 3.5 0 0 1 5 5L19 15a3.5 3.5 0 0 1-5 0M9 15l6-6"/></symbol>
+ <symbol id="i-defend" viewBox="0 0 24 24"><path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/></symbol>
+ <symbol id="i-coin" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="M12 8v8M9.5 10.5h5"/></symbol>
+ <symbol id="i-voice" viewBox="0 0 24 24"><path d="M4 10v4h3l6 4V6L7 10zM17 9a4 4 0 0 1 0 6M19.5 6.5a8 8 0 0 1 0 11"/></symbol>
+ <symbol id="i-par" viewBox="0 0 24 24"><path d="M3 17l6-6 4 4 8-8M15 7h6v6"/></symbol>
+ <symbol id="i-eye" viewBox="0 0 24 24"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></symbol>
+ <symbol id="i-lift" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 16V8M8.5 11.5L12 8l3.5 3.5"/></symbol>
+ <symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M5 19l2-2M17 7l2-2"/></symbol>
+ <symbol id="i-wave" viewBox="0 0 24 24"><path d="M2 9c2.5-2 5-2 7.5 0s5 2 7.5 0 3.5-1 5 0M2 15c2.5-2 5-2 7.5 0s5 2 7.5 0 3.5-1 5 0"/></symbol>
+ <symbol id="i-lab" viewBox="0 0 24 24"><path d="M9 3h6M10 3v6l-5 9a2 2 0 0 0 1.8 3h10.4A2 2 0 0 0 19 18l-5-9V3M7.5 15h9"/></symbol>
+ <symbol id="i-expand" viewBox="0 0 24 24"><path d="M14 4h6v6M10 20H4v-6M20 4l-7 7M4 20l7-7"/></symbol>
+ <symbol id="i-next" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></symbol>
+</svg>
+<div class="app">
+ <header class="bar">
+  <span class="brand">Chokepoint</span><button class="help" id="help" aria-label="How to play" title="How to play">?</button><button class="help wide" id="deckB" title="See every card in the game">All cards</button>
+  <button class="yrs" data-sheet="years" aria-label="Year track: tap to enlarge"><span class="years" id="years"></span><span class="cap" id="yCap">Year 2027 of 2035 · diamonds are summits</span></button>
+  <div class="stats">
+   <button class="stat" data-sheet="you"><span class="v"><svg class="ico"><use href="#i-coin"/></svg><span id="sBud">6.2</span></span><span class="cap">Budget</span></button>
+   <button class="stat" data-sheet="you"><span class="v"><svg class="ico"><use href="#i-voice"/></svg><span id="sInf">3</span></span><span class="cap">Influence</span></button>
+   <button class="stat par" data-sheet="you"><span class="v"><svg class="ico"><use href="#i-par"/></svg><span id="sPar">+1.2</span></span><span class="cap">vs par</span></button>
+   <button class="stat plan" id="planB" aria-label="National plan: budget lines, crises and research"><span class="v"><svg class="ico"><use href="#i-build"/></svg><span id="sPlan">5.0</span></span><span class="cap">National plan</span></button>
+  </div>
+ </header>
+ <div class="stage" id="stage">
+  %BOARD%
+  <button class="legend" data-sheet="map"><svg class="ico"><use href="#i-eye"/></svg><span>How to read the map</span></button>
+  <div class="pop" id="pop" role="dialog" aria-live="polite"></div>
+  <div class="toast" id="toast" role="status"></div>
+  <div class="banner" id="banner"><div><b id="bT"></b><span id="bS"></span></div></div>
+ </div>
+ <section class="info" aria-label="Game state">
+  <button class="panel" data-sheet="rules"><span class="ph"><svg class="ico"><use href="#i-scale"/></svg>World rules<span class="x"><span>Enlarge</span><svg class="ico"><use href="#i-expand"/></svg></span></span><span id="dials"></span></button>
+  <button class="panel" data-sheet="rivals"><span class="ph"><svg class="ico"><use href="#i-par"/></svg>Standings vs par<span class="x"><span>Enlarge</span><svg class="ico"><use href="#i-expand"/></svg></span></span><span id="rivals"></span></button>
+  <button class="panel w" data-sheet="watch"><span class="ph"><svg class="ico"><use href="#i-eye"/></svg>Coming at year end<span class="x"><span>Enlarge</span><svg class="ico"><use href="#i-expand"/></svg></span></span><span id="watch"></span></button>
+ </section>
+ <footer class="dock">
+  <div class="pw">
+   <div class="post" role="group" aria-label="Posture">
+    <button class="pb" data-p="Build" aria-pressed="false"><svg class="ico"><use href="#i-build"/></svg><span>Build</span></button>
+    <button class="pb" data-p="Deal" aria-pressed="false"><svg class="ico"><use href="#i-deal"/></svg><span>Deal</span></button>
+    <button class="pb" data-p="Defend" aria-pressed="false"><svg class="ico"><use href="#i-defend"/></svg><span>Defend</span></button>
+   </div>
+   <div class="left" id="left">Pick a posture</div>
+  </div>
+  <div class="hand" id="hand"></div>
+  <button class="end" id="end"><span id="endT">End 2027</span><svg class="ico"><use href="#i-next"/></svg></button>
+ </footer>
+</div>
+<div class="modal" id="modal"><div class="big" id="big"></div></div>
+<div class="opener" id="opener" role="dialog" aria-label="Welcome to Chokepoint">
+ <div class="op">
+  <h1>Choke<span>point</span></h1>
+  <p class="tag">2027 to 2035. Pick a country and lead it through the fight over chips, data, talent and sea lanes.</p>
+  <div class="why">
+   <div><b>What it is</b>A board game on a world map. Each year you pick a posture, place tokens and play cards, and set your country's national plan. Bots play the other six countries.</div>
+   <div><b>Why it exists</b>To show how tech, trade and climate choices link up, and how one move by a rival changes yours.</div>
+   <div><b>How you win</b>Hold regions, shape the world rules, grow your economy faster than a bot would, and end 2035 furthest above par.</div>
+  </div>
+  <div class="pickh">Play as</div><div class="pick" id="pick" role="radiogroup" aria-label="Pick your country"></div><p class="pnote" id="pnote" hidden>Picking another country or scenario starts a new game.</p><div class="prof" id="prof"></div><div class="scn" id="scn" role="radiogroup" aria-label="Scenario"><span>World:</span><button role="radio" data-s="calm">Calm</button><button role="radio" data-s="race">Energy race</button></div><div class="pickh">Also in the game</div><div class="cast" id="cast"></div>
+  <div class="opb"><button class="go1" id="tStart">Show me how to play</button><button id="tSkip">Skip to the board</button><button id="tDeck">See all 21 cards</button></div>
+ </div>
+</div>
+<div class="spot" id="spot" hidden></div>
+<div class="coach" id="coach" role="dialog" aria-live="polite" hidden></div>
+<script>
+{
+const AT = %AT%, COL = %COL%;
+%SIM%
+const NAME = { Americas: 'Americas', Europe: 'Europe', Gulf: 'Gulf', SouthAsia: 'South Asia', EastAsia: 'East Asia', SEAsia: 'South-east Asia', Oceania: 'Oceania' };
+const HOME = { Americas: 'US', Europe: 'EU', Gulf: 'UAE', SouthAsia: 'India', EastAsia: 'China', SEAsia: 'Indonesia', Oceania: 'Australia' };
+let P = 'India';   // the country you play
+const REG = Object.fromEntries(Object.entries(HOME).map(([r, n]) => [n, r]));
+const LINKS = [['SouthAsia','Gulf'],['SouthAsia','SEAsia'],['Gulf','Europe'],['Europe','Americas'],['SEAsia','Oceania'],['SEAsia','EastAsia']];
+const start = () => ({
+  year: 2027, posture: null, left: 0, played: [], started: false,
+  tok: { Americas: { p: ['US','US','US'], t: ['EU','India'] }, Europe: { p: ['EU'], t: ['US','US','US'] }, Gulf: { p: ['UAE','UAE'], t: ['India','US','China'] },
+    SouthAsia: { p: ['India','India','US'], t: ['China','India'] }, EastAsia: { p: ['China','China','China'], t: ['US'] }, SEAsia: { p: ['Indonesia'], t: ['China','China','Indonesia'] },
+    Oceania: { p: ['Australia','Australia','US'], t: ['Australia'] } },
+  intents: [], warn: {}, hit: {},
+  rules: [1, 1, 1, 1, 1], bud: 6.2, inf: 3, par: 0, rv: { India: 0, US: 0, China: 0, EU: 0, UAE: 0, Indonesia: 0, Australia: 0 },
+  hand: [], btUsed: [], offered: [], pacts: {}, hint: {}, retal: [], prep: {}, bonus: 0, placed: 0, over: false,
+});
+let S = start();
+const RULES = [['i-chip','Chips',['Open','Licensed','Controlled']],['i-scale','Liability',['Light','Shared','Strict']],['i-data','Data',['Free','Mixed','Kept home']],['i-lock','Patents',['Open','Balanced','Locked']],['i-pass','Visas',['Open','Quota','Closed']]];
+const TREND = { UAE: 1.6, EU: 1.2, China: .9, India: .6, US: .3, Australia: -.2, Indonesia: -.5 };   // rival pace vs par each year [ASM]
+const RIVALS = () => Object.keys(TREND).map((n) => [n, (n === P ? S.par : S.rv[n]) + econ(n)]).sort((a, b) => b[1] - a[1]);   // board points plus the economy vs bot pace
+const rankOf = (n) => RIVALS().findIndex(([m]) => m === n);
+const propCost = () => rankOf(P) < 2 ? 3 : 2;   // the top two face scrutiny: proposals cost more
+// Original cartoon archetypes, drawn in SVG. No real people.
+const CAST = {
+  adviser: { r: 'Your adviser', skin: '#8a5636', hair: 'bun', hc: '#1d1816', out: '#e9ba7c', bg: '#2a3b42' },
+  India: { r: 'India delegate', skin: '#a86b45', hair: 'short', hc: '#1d1816', out: '#e9ba7c', bg: '#3a3126' },
+  US: { r: 'US delegate', skin: '#6e4129', hair: 'curly', hc: '#17120f', out: '#8cbcca', bg: '#22363d' },
+  China: { r: 'China delegate', skin: '#efc6a0', hair: 'part', hc: '#1d1816', out: '#c99ad6', bg: '#32283a' },
+  EU: { r: 'EU delegate', skin: '#f3d0b5', hair: 'bob', hc: '#b98a4e', out: '#9db4ff', bg: '#262f45' },
+  UAE: { r: 'UAE delegate', skin: '#c68a62', hair: 'short', hc: '#2b2119', out: '#8ccfb5', bg: '#21392f' },
+  Indonesia: { r: 'Indonesia delegate', skin: '#b07a52', hair: 'long', hc: '#17120f', out: '#f29e8e', bg: '#3c2a27' },
+  Australia: { r: 'Australia delegate', skin: '#e6b48c', hair: 'part', hc: '#8a4a2a', out: '#d7c56b', bg: '#37341f' },
+  scientist: { r: 'Climate scientist', skin: '#5c3520', hair: 'short', hc: '#9aa3a6', out: '#f4f1ea', bg: '#1f3a40', acc: 'glasses' },
+  labchief: { r: 'AI lab chief', skin: '#e0a982', hair: 'curly', hc: '#3a2a20', out: '#4a5560', bg: '#2d2a3c', acc: 'glasses' },
+  trader: { r: 'Energy trader', skin: '#c68a62', hair: 'bob', hc: '#231a15', out: '#2f4f5a', bg: '#21392f', acc: 'headset' },
+  captain: { r: 'Ship captain', skin: '#f1c7a5', hair: 'short', hc: '#c9c9c9', out: '#1f2f4d', bg: '#1d3341', acc: 'cap' },
+};
+const HAIR = {
+  short: 'M19 27 Q18 11 32 11 Q46 11 45 27 Q43 18 32 17 Q21 18 19 27Z',
+  part: 'M19 28 Q17 10 33 10 Q47 11 45 28 Q44 20 38 16 Q30 22 21 21 Q20 24 19 28Z',
+  bun: '<circle cx="32" cy="8" r="6"/><path d="M19 28 Q18 11 32 11 Q46 11 45 28 Q43 18 32 17 Q21 18 19 28Z"/>',
+  bob: 'M17 36 Q14 10 32 10 Q50 10 47 36 L43 36 Q45 22 40 19 Q32 23 22 19 Q19 24 21 36Z',
+  long: 'M17 46 Q13 10 32 10 Q51 10 47 46 L43 46 Q45 24 41 19 Q32 22 23 19 Q19 26 21 46Z',
+  curly: '<g><circle cx="21" cy="20" r="6"/><circle cx="27" cy="14" r="6.5"/><circle cx="35" cy="13" r="6.5"/><circle cx="42" cy="18" r="6"/><circle cx="45" cy="25" r="4"/><circle cx="19" cy="26" r="4"/></g>',
+};
+function avatar(k, size = 40) {
+  const c = CAST[k]; if (!c) return '';
+  const h = HAIR[c.hair], hair = h.startsWith('<') ? `<g fill="${c.hc}">${h}</g>` : `<path d="${h}" fill="${c.hc}"/>`;
+  const acc = c.acc === 'glasses' ? '<g fill="none" stroke="#1d1d1d" stroke-width="1.6"><circle cx="27" cy="29" r="4"/><circle cx="37" cy="29" r="4"/><path d="M31 29h2"/></g>'
+    : c.acc === 'headset' ? '<g fill="none" stroke="#1d1d1d" stroke-width="2.2" stroke-linecap="round"><path d="M18 30 Q18 9 32 9 Q46 9 46 30"/><path d="M45 34 Q44 40 37 40"/></g><rect x="15" y="26" width="5" height="9" rx="2" fill="#1d1d1d"/><rect x="44" y="26" width="5" height="9" rx="2" fill="#1d1d1d"/>'
+    : c.acc === 'cap' ? '<path d="M18 19 Q18 7 32 7 Q46 7 46 19Z" fill="#f4f1ea"/><rect x="17" y="17" width="30" height="5" rx="2" fill="#1f2f4d"/><circle cx="32" cy="13" r="2.4" fill="#e9ba7c"/>' : '';
+  const tie = c.out === '#f4f1ea' ? '<path d="M30 46 L32 58 L34 46Z" fill="#7fd1e6"/>' : `<circle cx="40" cy="52" r="2.6" fill="#f4f1ea" opacity=".9"/>`;
+  return `<svg class="av" width="${size}" height="${size}" viewBox="0 0 64 64" role="img" aria-label="${c.r}"><title>${c.r}</title><rect width="64" height="64" fill="${c.bg}"/>
+    <path d="M8 66 Q10 45 32 43 Q54 45 56 66Z" fill="${c.out}"/><path d="M26 42 L32 50 L38 42Z" fill="#f4f1ea" opacity=".85"/>${tie}
+    <rect x="27.5" y="36" width="9" height="9" rx="3" fill="${c.skin}"/><circle cx="19.5" cy="29" r="3" fill="${c.skin}"/><circle cx="44.5" cy="29" r="3" fill="${c.skin}"/>
+    <ellipse cx="32" cy="27" rx="13" ry="15" fill="${c.skin}"/>${hair}
+    <circle cx="27" cy="29" r="1.7" fill="#1d1d1d"/><circle cx="37" cy="29" r="1.7" fill="#1d1d1d"/>
+    <path d="M24.5 24.5 Q27 23 29.5 24.5M34.5 24.5 Q37 23 39.5 24.5" stroke="#1d1d1d" stroke-width="1.3" fill="none" stroke-linecap="round" opacity=".7"/>
+    <path d="M27.5 35.5 Q32 39.5 36.5 35.5" stroke="#5a2a22" stroke-width="1.6" fill="none" stroke-linecap="round"/>
+    <circle cx="23.5" cy="33" r="2.2" fill="#e9776b" opacity=".18"/><circle cx="40.5" cy="33" r="2.2" fill="#e9776b" opacity=".18"/>${acc}</svg>`;
+}
+const $ = (id) => document.getElementById(id), dyn = $('dyn'), svg = $('board'), stage = $('stage');
+const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const NS = 'http://www.w3.org/2000/svg';
+const NB = (r) => LINKS.filter((l) => l.includes(r)).map((l) => l[0] === r ? l[1] : l[0]);
+const reach = () => { if (!S.posture) return []; const h = REG[P], nb = NB(h); return S.posture === 'Deal' ? [h, ...nb] : [h, ...nb.slice(0, 1)]; };
+function setPlayer(p) { P = p; for (const k of Object.keys(TREND)) CAST[k].r = `${k} delegate${k === p ? ' (you)' : ''}`; }
+function control(r) {   // home advantage: home permanent tokens count double, home wins ties
+  const c = {}, T = S.tok[r]; for (const o of [...T.p, ...T.t]) c[o] = (c[o] || 0) + 1;
+  const h = HOME[r]; if (c[h]) c[h] += T.p.filter((o) => o === h).length + .5;
+  return Object.entries(c).sort((a, b) => b[1] - a[1])[0][0];
+}
+function ring(r, x, y) {   // a ring split by share of tokens
+  const T = S.tok[r], all = [...T.p, ...T.t], c = {}; all.forEach((o) => c[o] = (c[o] || 0) + 1);
+  const R = 18, L = 2 * Math.PI * R; let off = 0;
+  return Object.entries(c).map(([o, k]) => { const len = L * k / all.length, s = `<circle cx="${x}" cy="${y}" r="${R}" fill="none" stroke="${COL[o]}" stroke-width="5" stroke-dasharray="${len - 1.2} ${L - len + 1.2}" stroke-dashoffset="${-off}" transform="rotate(-90 ${x} ${y})"/>`; off += len; return s; }).join('');
+}
+const curve = (a, b, bend) => { const [ax, ay] = AT[a], [bx, by] = AT[b], mx = (ax + bx) / 2, my = (ay + by) / 2 - bend; return [`M${ax},${ay} Q${mx},${my} ${bx},${by}`, mx, my]; };
+function draw() {
+  const reachable = S.left > 0 ? reach() : [];
+  let h = LINKS.map(([a, b]) => `<path class="lnk" d="${curve(a, b, -14)[0]}"/>`).join('');
+  h += `<path class="lane" d="M666,171 l6,6 -6,6 -6,-6z"/><text class="lbl w" x="676" y="174">Hormuz</text><path class="lane" d="M772,250 l6,6 -6,6 -6,-6z"/><text class="lbl w" x="782" y="248">Malacca</text>`;
+  h += S.intents.map((it) => { const [d, mx, my] = curve(it.from, it.to, 46); return `<g class="intent"><path d="${d}" stroke="${COL[it.who]}" marker-end="url(#ah)"/><g transform="translate(${mx},${my * .5 + (AT[it.from][1] + AT[it.to][1]) / 4})"><rect x="-26" y="-10" width="52" height="18" rx="9" fill="${COL[it.who]}"/><text class="chip" y="3" text-anchor="middle" fill="#081319">${esc(it.who)} +${it.n}</text></g></g>`; }).join('');
+  for (const r of Object.keys(AT)) {
+    const [x, y] = AT[r], held = control(r), n = S.tok[r].p.length + S.tok[r].t.length;
+    h += `<g class="hub${reachable.includes(r) ? ' reach' : ''}${held !== HOME[r] ? ' lost' : ''}" data-r="${r}" tabindex="0" role="button" aria-label="${NAME[r]}, held by ${held}">
+      <circle class="base" cx="${x}" cy="${y}" r="21"/>${ring(r, x, y)}<circle class="core" cx="${x}" cy="${y}" r="12" fill="${COL[held]}"/>
+      <text class="n" x="${x}" y="${y + 5}">${n}</text><circle class="halo" cx="${x}" cy="${y}" r="27"/>
+      <text class="lbl" x="${x}" y="${y + 36}">${NAME[r]}</text></g>`;
+  }
+  const badge = (r, kind, warn) => { const [x, y] = AT[r], bx = x + 20, by = y - 20;
+    return `<g class="badge${warn ? ' pulse' : ''}"><circle cx="${bx}" cy="${by}" r="10" fill="${warn ? 'var(--warn)' : 'var(--water)'}"/>${kind === 'heat' || kind === 'drought'
+      ? `<g class="ico2" transform="translate(${bx - 6},${by - 6}) scale(.5)"><circle cx="12" cy="12" r="4"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/></g>`
+      : `<path class="ico2" d="M${bx - 6},${by - 1} q3,-3 6,0 t6,0 M${bx - 6},${by + 3} q3,-3 6,0 t6,0"/>`}<title>${warn ? 'Warned for next year' : 'Struck this year'}</title></g>`; };
+  h += Object.entries(S.warn).map(([r, k]) => badge(r, k, true)).join('') + Object.entries(S.hit).map(([r, k]) => badge(r, k, false)).join('');
+  dyn.innerHTML = h;
+  dyn.querySelectorAll('.hub').forEach((g) => { g.onclick = () => openPop(g.dataset.r); g.onkeydown = (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); openPop(g.dataset.r); } }; });
+}
+function chrome() {
+  $('years').innerHTML = [2027,2028,2029,2030,2031,2032,2033,2034,2035].map((y) => `<span class="yr${y < S.year ? ' past' : ''}${y === S.year ? ' now' : ''}${[2029,2032,2035].includes(y) ? ' sum' : ''}${y === 2035 ? ' dbl' : ''}" title="${y}${[2029,2032,2035].includes(y) ? ', summit' : ''}">${String(y).slice(2)}</span>`).join('');
+  $('yCap').textContent = `Year ${S.year} of 2035 · diamonds are summits`;
+  $('dials').innerHTML = RULES.map(([ic, nm, pos], i) => `<span class="dial${[2029, 2032, 2035].includes(S.year) ? ' hot' : ''}"><svg class="ico"><use href="#${ic}"/></svg><span class="nm">${nm}</span><span class="pips">${pos.map((_, j) => `<i class="${j === S.rules[i] ? 'on' : ''}"></i>`).join('')}</span><span class="set">${pos[S.rules[i]]}</span></span>`).join('');
+  $('watch').innerHTML = watchItems().map(([c, t, w]) => `<span class="wl"><span class="d${w ? ' w' : ''}" style="background:${c}"></span><span>${esc(t)}</span></span>`).join('') || '<span class="wl"><span></span><span>Nothing announced</span></span>';
+  const rv = RIVALS();
+  $('rivals').innerHTML = rv.map(([n, v], i) => { const w = Math.min(50, Math.abs(v) / 12 * 50);
+    const tag = i < 2 ? '<svg class="ico s"><title>Scrutiny at the summit</title><use href="#i-eye"/></svg>' : i >= rv.length - 2 ? '<svg class="ico a"><title>Catch-up aid</title><use href="#i-lift"/></svg>' : '<span></span>';
+    return `<span class="rv${n === P ? ' me' : ''}">${avatar(n, 20)}<span class="nmr">${n === P ? n + ' (you)' : n}</span><span class="mb"><i style="left:${v >= 0 ? 50 : 50 - w}%;width:${w}%;background:${COL[n]}"></i></span><span class="num">${v >= 0 ? '+' : ''}${v.toFixed(1)}</span>${tag}</span>`; }).join('');
+  if (SG && S.plan) { $('sPlan').textContent = f2(Math.max(0, planQ().budget)); $('planB').classList.toggle('fresh', !S.plan.seen); } else $('sPlan').textContent = '–';
+  $('sBud').textContent = S.bud.toFixed(1); $('sInf').textContent = S.inf; $('sPar').textContent = (S.par >= 0 ? '+' : '') + S.par.toFixed(1);
+  document.querySelectorAll('.pb').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.p === S.posture)));
+  $('left').innerHTML = !S.posture ? 'Pick a posture' : S.left ? `${'<span class="tk"></span>'.repeat(S.left)} to place: tap a glowing region` : 'All tokens placed';
+  $('endT').textContent = S.over ? 'Play again' : `End ${S.year}`;
+  hand();
+}
+// ---- the full deck: 7 offers, 6 breakthroughs, 6 disaster warnings, 1 budget choice, 1 summit vote ----
+COL.Japan = '#cfd6da';
+CAST.Japan = { r: 'Japan delegate', skin: '#f0c9a4', hair: 'short', hc: '#2a2320', out: '#cfd6da', bg: '#2c3338', acc: 'glasses' };
+let seed = 7; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+const DIS = {
+  heat: { n: 'Heatwave', who: 'scientist', where: ['Gulf', 'SouthAsia', 'Oceania', 'Europe'], p: (r) => `Our models show a heatwave building over ${NAME[r]} next year. Seven in ten of these warnings come true.` },
+  flood: { n: 'Flood or cyclone', who: 'scientist', where: ['SEAsia', 'SouthAsia', 'Oceania', 'EastAsia'], p: (r) => `Warm seas point to a strong cyclone season near ${NAME[r]}. Ports and data centres there are at risk.` },
+  drought: { n: 'Drought', who: 'scientist', where: ['Gulf', 'Oceania', 'Europe', 'SouthAsia', 'Americas'], p: (r) => `Reservoirs in ${NAME[r]} are low. Data centres there may have to cut cooling water next year.` },
+  quake: { n: 'Earthquake in a chip hub', who: 'scientist', where: ['EastAsia'], p: () => 'Stress is building on a fault under a chip-making hub in East Asia. A quake would cut chip supply for everyone.' },
+  cyber: { n: 'Grid cyberattack', who: 'adviser', where: ['HOME'], p: () => 'Our grid operators see probing attacks. A large one could take down power to data centres next year.' },
+  lane: { n: 'Shipping lane closed', who: 'captain', where: ['Gulf', 'SEAsia'], p: (r) => `Insurers are pulling cover for ships near ${r === 'Gulf' ? 'Hormuz' : 'Malacca'}. If the lane shuts, trade through it slows for everyone.` },
+};
+const BTS = {
+  shield: { t: 'Cyber shield', own: 'US', fee: 1.2, gain: 'Halves damage from cyberattacks' },
+  drug: { t: 'Drug discovery platform', own: 'EU', fee: 1.5, gain: 'A lift to innovation' },
+  agents: { t: 'Agent models', own: 'China', fee: 2.0, gain: 'More innovation and faster AI adoption', agenda: 'If you co-develop, their engineers work inside your labs. Think about what they take home.' },
+  desal: { t: 'Cheap desalination', own: 'UAE', fee: 1.2, gain: 'More water for data centres' },
+  smr: { t: 'Small modular reactor', own: 'China', fee: 2.0, gain: 'Cheaper, steadier power', agenda: 'The reactor needs their fuel for its whole life. That is a lever over you for decades.' },
+  neuro: { t: 'Neuromorphic chips', own: 'Australia', fee: 1.5, gain: 'More compute for each unit of power' },
+};
+const PACTS = {
+  uschips: { by: 'US', t: 'US chip pact', p: 'Join our trusted chip supply line. You get a bigger share of advanced chips for three years.', get: 'More advanced chips for three years', cost: 'Exclusive. Ends any China fab deal, which costs trust and adds debt', par: .8, agenda: 'Read the fine print. Washington will want your vote for Controlled chips at the next summit. That ties your hands on chip imports.' },
+  chinafab: { by: 'China', t: 'China fab deal', p: 'We will build a chip plant with you. Cheaper chips, and the right to one more token each year.', get: 'Cheaper chips and one more token each year', cost: 'The US cuts your chip quota at year end. Ends any US chip pact', par: .7, tokens: 1, agenda: 'The plant comes with their standards. Expect pressure to vote for Open patents, which helps them copy freely.' },
+  japan: { by: 'Japan', t: 'Japan supplier deal', p: 'Our suppliers can ship precision parts for your fabs, and back one more token for you.', get: 'A little more chip supply and one more token', cost: '0.5 budget now', par: .4, tokens: 1, fee: .5 },
+  enUAE: { by: 'UAE', t: 'Gulf energy pact', p: 'Cheaper power for three years, and the right to place one more token in the Gulf.', get: 'Cheaper power and one more token in the Gulf', cost: '0.5 budget now', par: .5, tokens: 1, fee: .5, agenda: 'They will want your vote for free data flows at the summit, whatever you think of it.' },
+  enAUS: { by: 'Australia', t: 'Australian energy pact', p: 'Steady gas and solar power at a fixed price for three years.', get: 'Cheaper, steadier power', cost: '0.5 budget now', par: .5, fee: .5 },
+  enIDN: { by: 'Indonesia', t: 'Indonesian energy pact', p: 'Power from our new geothermal plants for three years, at a friendly price.', get: 'Cheaper power', cost: '0.5 budget now', par: .45, fee: .5 },
+  talentEU: { by: 'EU', t: 'EU talent deal', p: 'Our universities and yours swap researchers for three years. Both sides learn.', get: 'More skilled people in your labs', cost: 'Nothing up front', par: .6, agenda: 'Some of your best engineers may stay in Europe. The EU gains talent from this too.' },
+};
+const PREFS = { India: [0, 0, 2, 0, 2], UAE: [0, 0, 0, 1, 0], EU: [1, 2, 2, 2, 0], Indonesia: [0, 0, 2, 0, 2], Australia: [1, 0, 0, 1, 0], US: [2, 0, 0, 2, 0], China: [0, 0, 2, 0, 1] };   // from the sim [ASM]
+const pref = () => PREFS[P];
+function card(id) {
+  if (id.startsWith('w-')) { const k = id.slice(2), d = DIS[k], r = Object.keys(S.warn).find((x) => S.warn[x] === k) || (d.where[0] === 'HOME' ? REG[P] : d.where[0]);
+    return { id, kind: 'warn', k, region: r, by: d.who, t: `${d.n} warned`, s: `${NAME[r]}, next year`, top: 'var(--warn)', p: d.p(r), get: 'Time to prepare', cost: 'Prepare costs 1 budget and halves the hit', o: [['Prepare', 'costs 1 budget, halves the hit'], ['Noted', 'Defend posture also halves it']] }; }
+  if (BTS[id]) { const b = BTS[id], fine = (.6 * S.rules[3]).toFixed(1);
+    return { id, kind: 'bt', by: b.own, t: b.t, s: `${b.own}'s breakthrough`, top: '#c99ad6', agenda: b.agenda, p: `Our lab has cracked ${b.t.toLowerCase()}. We will license it to you for ${b.fee} budget, or build the next version with you for half that.`, get: b.gain, cost: `${b.fee} budget to license`,
+      o: [['License', `costs ${b.fee} budget, safe`], ['Co-develop', `costs ${(b.fee / 2).toFixed(1)}, adds innovation`], ['Copy', `free now. ${b.own} fines you ${fine} under the Patents rule and trust falls${b.own === 'US' ? '. The US also cuts your chip quota' : ''}`], ['Skip', 'you fall a year behind']] }; }
+  if (PACTS[id]) { const c = PACTS[id]; return { id, kind: 'pact', ...c, s: `Offer from ${c.by}`, top: COL[c.by], o: [['Accept', c.get], ['Decline', 'keep your hands free']] }; }
+  if (id === 'event') return { id, kind: 'event', by: 'adviser', t: 'Budget choice', s: 'Your adviser asks', top: 'var(--good)', p: 'We have a little room this year. Do we invest it, or keep it as cash for a rainy day?', o: [['Invest', 'costs 1.5 budget, adds innovation'], ['Keep cash', 'about +1.2 budget']] };
+  if (id === 'summit') return { id, kind: 'summit', by: 'adviser', t: 'Summit vote', s: `${S.year} summit`, top: '#9db4ff', p: `Every country may propose one rule change. A proposal costs ${propCost()} influence${propCost() > 2 ? ', because the leaders face scrutiny' : ''}. Which rule should we push?`,
+    o: [...RULES.map(([, nm, pos], i) => [S.rules[i] === pref()[i] ? `${nm}: already where we want it` : `Push ${nm} toward ${pos[pref()[i]]}`, `now ${pos[S.rules[i]]}, costs ${propCost()} influence`]), ['Abstain', 'save your influence']] };
+}
+const DECK = [...Object.keys(PACTS), ...Object.keys(BTS), ...Object.keys(DIS).map((k) => 'w-' + k), 'event', 'summit'];
+const RETAL = [
+  ['US', 'US cuts your chip quota', 'If you join China\'s fab deal, or copy a US breakthrough. Fewer advanced chips for a year.'],
+  ['China', 'Patent fine', 'If you copy a breakthrough, its owner fines you. The fine grows as the Patents rule moves from Open to Locked.'],
+  ['EU', 'Trust falls', 'Copying makes every lab less willing to license to you. Your score dips.'],
+  ['adviser', 'Broken pact', 'The US chip pact and China\'s fab deal exclude each other. Switching ends the old one, costs trust and adds debt.'],
+];
+function deal() {   // up to 3 cards a year: a warning, the summit vote, a breakthrough, then an offer or a budget choice
+  const h = [], w = Object.values(S.warn)[0];
+  if (w) h.push('w-' + w);
+  if ([2029, 2032, 2035].includes(S.year)) h.push('summit');
+  const bts = Object.keys(BTS).filter((b) => !S.btUsed.includes(b) && BTS[b].own !== P), bt = bts[Math.floor(rnd() * bts.length)]; if (bt && h.length < 3) { h.push(bt); S.btUsed.push(bt); }
+  const offers = Object.keys(PACTS).filter((p) => PACTS[p].by !== P && !(P === 'US' && p === 'chinafab') && !(P === 'China' && p === 'uschips') && !(S.pacts[p] >= S.year) && !S.offered.includes(p));
+  if (h.length < 3 && offers.length) { const o = offers[Math.floor(rnd() * offers.length)]; h.push(o); S.offered.push(o); }
+  if (h.length < 3) h.push('event');
+  S.hand = h; S.played = []; S.hint = {};
+  h.forEach((id) => { const c = card(id); if (c.agenda) S.hint[id] = rnd() < .6; });   // the adviser only sometimes spots the catch
+}
+function hand() {
+  const ids = S.hand.filter((c) => !S.played.includes(c));
+  $('hand').innerHTML = ids.map((id, i) => { const c = card(id); return `<button class="card" data-c="${id}" style="--r:${(i - (ids.length - 1) / 2) * 6}deg"><div class="top" style="background:${c.top}"></div>${avatar(c.by, 40)}<b>${esc(c.t)}</b><small>${esc(c.s)}</small></button>`; }).join('');
+  $('hand').querySelectorAll('.card').forEach((b) => b.onclick = () => zoom(b.dataset.c));
+}
+function zoom(id, preview) {
+  const c = card(id), showHint = c.agenda && (preview || S.hint[id]);
+  $('big').className = 'big sheet prop';
+  $('big').innerHTML = `<button class="close" aria-label="Close">&times;</button><div class="spk">${avatar(c.by, 84)}<div class="bub"><small>${CAST[c.by].r}${c.kind === 'pact' ? ' makes an offer' : ''}</small><b>${esc(c.t)}</b><p>“${esc(c.p)}”</p></div></div>
+    ${c.get ? `<div class="terms"><div><b>You get</b>${esc(c.get)}</div><div><b>It costs</b>${esc(c.cost)}</div></div>` : ''}
+    ${showHint ? `<div class="hint">${avatar('adviser', 40)}<p><b>${preview ? 'Hidden agenda (your adviser hints at it in some games)' : 'Your adviser, quietly'}:</b> ${esc(c.agenda)}</p></div>` : ''}
+    <div class="opts">${c.o.map(([a, b], i) => `<button data-i="${i}"${preview || (c.kind === 'summit' && i < 5 && S.rules[i] === pref()[i]) ? ' disabled' : ''}>${esc(a)}${b ? ` <span>${esc(b)}</span>` : ''}</button>`).join('')}</div>${preview ? '<p style="margin:10px 0 0;font-size:13px">Preview only. This card comes up in play.</p>' : ''}`;
+  $('modal').classList.add('on');
+  $('big').animate([{ transform: 'scale(.7) translateY(60px)', opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 220, easing: 'ease-out' });
+  $('big').querySelector('.spk .av').animate([{ transform: 'translateX(-40px) rotate(-8deg)', opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 420, delay: 120, easing: 'cubic-bezier(.2,1.4,.5,1)', fill: 'backwards' });
+  $('big').querySelector('.bub').animate([{ transform: 'scale(.6)', opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 300, delay: 320, easing: 'ease-out', fill: 'backwards' });
+  const ht = $('big').querySelector('.hint'); if (ht) ht.animate([{ opacity: 0, transform: 'translateY(8px)' }, { opacity: 1, transform: 'none' }], { duration: 350, delay: 900, fill: 'backwards' });
+  $('big').querySelector('.close').onclick = () => preview ? sheet('deck') : $('modal').classList.remove('on');
+  if (!preview) $('big').querySelectorAll('.opts button').forEach((b) => b.onclick = () => play(c, +b.dataset.i));
+  ($('big').querySelector('.opts button:not(:disabled)') || $('big').querySelector('.close')).focus();
+}
+const REGION_OF = Object.fromEntries(Object.entries(HOME).map(([r, n]) => [n, r]));
+function retal(who, text, bud, par) { S.retal.push({ who, text, bud, par }); }
+function breakPact(other) { delete S.pacts[other]; S.par -= .4; S.bud -= 1; return `. The ${PACTS[other].t} ends: trust falls, debt rises`; }
+function play(c, i) {
+  const a = $('big').animate([{ transform: 'none', opacity: 1 }, { transform: 'translateY(-160px) scale(.4) rotate(-8deg)', opacity: 0 }], { duration: 300, easing: 'ease-in' });
+  a.onfinish = () => {
+    $('modal').classList.remove('on');
+    if (c.kind === 'summit' && i < 5 && S.inf < propCost()) { toast(`You need ${propCost()} influence to propose. Deal earns more.`); return; }
+    S.played.push(c.id);
+    if (c.kind === 'warn') { if (i === 0) { S.bud -= 1; S.prep[c.region] = true; toast(`Prepared: the ${DIS[c.k].n.toLowerCase()} will hit half as hard`, c.by); } else toast('Noted. Defend posture also halves the hit.', c.by); }
+    else if (c.kind === 'bt') { const b = BTS[c.id];
+      if (i === 0) { S.bud -= b.fee; S.par += .8; toast(`Licensed: ${b.t.toLowerCase()} arrives next year`, b.own); }
+      else if (i === 1) { S.bud -= b.fee / 2; S.par += .9; toast(`Co-developing ${b.t.toLowerCase()} with ${b.own}`, b.own); }
+      else if (i === 2) { S.par += .5; retal(b.own, `${b.own} fines you for copying ${b.t.toLowerCase()}`, -.6 * S.rules[3], -.3); if (b.own === 'US') retal('US', 'US cuts your chip quota for copying', 0, -.5); toast(`Copied. ${b.own} has noticed.`, b.own); }
+      else { S.par -= .4; toast('Skipped: you fall a year behind', 'adviser'); } }
+    else if (c.kind === 'pact') { const p = PACTS[c.id];
+      if (i === 0) { S.pacts[c.id] = S.year + 3; S.par += p.par; S.bud -= p.fee || 0; S.bonus += p.tokens || 0; if (S.posture) S.left += p.tokens || 0; let msg = `${p.t} signed${p.tokens ? ': one more token each year' : ''}`;
+        if (c.id === 'uschips' && S.pacts.chinafab) msg += breakPact('chinafab');
+        if (c.id === 'chinafab') { if (S.pacts.uschips) msg += breakPact('uschips'); retal('US', 'US cuts your chip quota for joining China\'s fab deal', 0, -.5); msg += '. The US has noticed'; }
+        toast(msg); }
+      else toast(`${p.t} declined`, p.by); }
+    else if (c.kind === 'event') { if (i === 0) { S.bud -= 1.5; S.par += .7; toast('Invested in your labs', 'adviser'); } else { S.bud += 1.2; toast('Cash kept: +1.2 budget', 'adviser'); } }
+    else if (c.kind === 'summit') { if (i < 5) { S.inf -= propCost(); S.rules[i] += Math.sign(pref()[i] - S.rules[i]); S.par += .6; toast(`Your proposal passed: ${RULES[i][1]} is now ${RULES[i][2][S.rules[i]]}`, 'adviser'); } else toast('You abstained', 'adviser'); }
+    chrome(); draw();
+  };
+}
+function watchItems() {
+  return [...S.intents.map((it) => [COL[it.who], `${it.who} pushes ${it.n} token into ${NAME[it.to]}`, false, it.to]),
+    ...Object.entries(S.warn).map(([r, k]) => ['var(--warn)', `${DIS[k].n} warned for ${NAME[r]}${S.prep[r] ? ' (you prepared)' : ''}`, true, r]),
+    ...Object.entries(S.hit).map(([r, k]) => ['var(--water)', `${DIS[k].n} hit ${NAME[r]} this year`, true, r]),
+    ...econWatch(),
+    ...S.retal.map((x) => [COL[x.who] || 'var(--warn)', `Retaliation: ${x.text}`, true, REG[P]])];
+}
+const RULE_NOTE = ['How freely advanced chips cross borders. Controlled hurts chip importers.', 'Who pays when an AI system causes harm. Strict slows launches but builds trust.', 'Whether data can leave the country. Kept home favours big home markets.', 'How tightly new AI inventions are protected. Locked favours the leaders.', 'How easily skilled people move. Open lets rich countries hire engineers away from poorer ones. Closed keeps talent at home.'];
+const SHEETS = {
+  deck: () => { const grp = (t, ids) => `<h4>${t} (${ids.length})</h4><div class="deck">${ids.map((id) => { const c = card(id); return `<button data-z="${id}" style="--c:${c.top}">${avatar(c.by, 36)}<span><b>${esc(c.t)}</b><small>${esc(c.kind === 'warn' ? CAST[c.by].r + ' warns' : c.s)}${c.agenda ? ' · hidden agenda' : ''}</small></span></button>`; }).join('')}</div>`;
+    return `<h3>All cards</h3><p>21 cards and 4 kinds of retaliation. You draw three cards a year. Offers and breakthroughs from your own country never come to you. Tap a card to hear its pitch.</p>` + grp('Offers from other nations', Object.keys(PACTS)) + grp('Breakthroughs', Object.keys(BTS)) + grp('Disaster warnings', Object.keys(DIS).map((k) => 'w-' + k)) + grp('Your own choices', ['event', 'summit']) +
+      `<h4>Retaliations (4)</h4>` + RETAL.map(([w, t, d]) => `<div class="srow rt">${avatar(w, 30)}<b>${t}</b><small>${d}</small></div>`).join(''); },
+  rules: () => `<h3>World rules</h3><p>Five rules shape what every country can do. Each sits at one of three settings. At each summit (2029, 2032, 2035) players vote to move one rule by one step.</p>` +
+    RULES.map(([ic, nm, pos], i) => `<div class="srow"><svg class="ico"><use href="#${ic}"/></svg><b>${nm}</b><span class="steps">${pos.map((p, j) => `<span class="${j === S.rules[i] ? 'on' : ''}">${p}</span>`).join('')}</span><small>${RULE_NOTE[i]}</small></div>`).join(''),
+  rivals: () => { const rv = RIVALS(), held = (n) => Object.keys(AT).filter((r) => control(r) === n).map((r) => NAME[r]).join(', ') || 'none';
+    return `<h3>Standings vs par</h3><p>Par is the score an average player should have by this year. Above par means ahead. The top two face scrutiny at the summit, so their votes cost more. The bottom two get catch-up aid.</p><table class="tbl"><tr><th>Country</th><th>vs par</th><th>Regions held</th><th>Status</th></tr>` +
+    rv.map(([n, v], i) => `<tr><td><span style="display:flex;align-items:center;gap:8px">${avatar(n, 30)}${n === P ? n + ' (you)' : n}</span></td><td>${v >= 0 ? '+' : ''}${v.toFixed(1)}</td><td>${held(n)}</td><td>${i < 2 ? 'Scrutiny' : i >= rv.length - 2 ? 'Aid' : ''}</td></tr>`).join('') + '</table>'; },
+  watch: () => `<h3>Coming at year end</h3><p>Rivals show their next move a year ahead, and disasters are warned a year ahead, so you can respond first. All of these happen when you press End.</p>` +
+    watchItems().map(([c, t, w, r]) => `<div class="srow" style="align-items:center"><span class="d" style="width:12px;height:12px;border-radius:${w ? '2px' : '50%'};background:${c};justify-self:center"></span><span style="display:flex;align-items:center;gap:8px">${esc(t)}<button class="show" data-r="${r}">Show on map</button></span></div>`).join(''),
+  years: () => `<h3>Year track</h3><p>The game runs from 2027 to 2035, one turn a year. Summits come in 2029, 2032 and 2035. The 2035 summit counts double.</p>` +
+    [2027,2028,2029,2030,2031,2032,2033,2034,2035].map((y) => `<div class="srow"><b>${y}</b><span>${y < S.year ? 'Done' : y === S.year ? 'This year' : ''}${[2029,2032,2035].includes(y) ? (y === 2035 ? ' · Final summit, counts double' : ' · Summit') : ''}</span></div>`).join(''),
+  you: () => `<h3>Your numbers</h3><div class="srow"><svg class="ico"><use href="#i-coin"/></svg><b>Budget: ${S.bud.toFixed(1)}</b><small>Money for cards and deals this year. Build earns the most next year.</small></div><div class="srow"><svg class="ico"><use href="#i-voice"/></svg><b>Influence: ${S.inf}</b><small>Votes to spend at the next summit. Deal earns two a year, other postures one.</small></div><div class="srow"><svg class="ico"><use href="#i-par"/></svg><b>vs par: ${(S.par >= 0 ? '+' : '') + S.par.toFixed(1)}</b><small>Your score minus the average score expected by this year.</small></div>`,
+  map: () => `<h3>How to read the map</h3><div class="srow"><svg class="ico"><use href="#i-eye"/></svg><b>Region marker</b><small>The centre colour is the country that holds the region. The number counts all tokens there. The outer ring shows each country's share.</small></div><div class="srow"><svg class="ico"><use href="#i-defend"/></svg><b>Red dashed edge</b><small>The home country has lost control of its own region.</small></div><div class="srow"><svg class="ico"><use href="#i-next"/></svg><b>Moving arrow</b><small>A rival's move that happens when the year ends.</small></div><div class="srow"><svg class="ico"><use href="#i-sun"/></svg><b>Pulsing badge</b><small>A disaster warned for next year. A still badge means it struck this year.</small></div><div class="srow"><svg class="ico"><use href="#i-lock"/></svg><b>Gold diamonds</b><small>Shipping chokepoints: Hormuz and Malacca.</small></div><div class="srow"><svg class="ico"><use href="#i-build"/></svg><b>Glowing ring</b><small>Regions where you can place a token now. Tap a marker for details.</small></div><p style="margin-top:10px">Borders follow India's official map. Disputed areas are left plain.</p>`,
+};
+function sheet(kind) {
+  $('pop').classList.remove('on'); $('big').className = 'big sheet';
+  $('big').innerHTML = `<button class="close" aria-label="Close">&times;</button>${SHEETS[kind]()}`;
+  $('modal').classList.add('on'); $('big').animate([{ transform: 'scale(.92)', opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 200, easing: 'ease-out' });
+  $('big').querySelector('.close').onclick = () => $('modal').classList.remove('on'); $('big').querySelector('.close').focus();
+  $('big').querySelectorAll('[data-z]').forEach((b) => b.onclick = () => zoom(b.dataset.z, true));
+  $('big').querySelectorAll('.show').forEach((b) => b.onclick = () => { $('modal').classList.remove('on'); setTimeout(() => { bump(b.dataset.r, '↓'); ripple(b.dataset.r, '#e9eeef'); }, 150); });
+}
+document.querySelectorAll('[data-sheet]').forEach((b) => b.onclick = () => sheet(b.dataset.sheet));
+$('modal').onclick = (e) => { if (e.target === $('modal')) $('modal').classList.remove('on'); };
+document.addEventListener('keydown', (e) => { if (e.key === 'Escape') { $('modal').classList.remove('on'); $('pop').classList.remove('on'); } });
+function svgPoint(x, y) { const m = svg.getScreenCTM(), p = svg.createSVGPoint(); p.x = x; p.y = y; return p.matrixTransform(m); }
+function openPop(r) {
+  const T = S.tok[r], held = control(r), can = S.left > 0 && reach().includes(r), sr = stage.getBoundingClientRect(), pt = svgPoint(...AT[r]);
+  const box = (arr, perm) => [0,1,2].map((i) => arr[i] ? (perm ? `<i class="p" style="background:${COL[arr[i]]}" title="${arr[i]}, permanent"></i>` : `<i class="t" style="border-color:${COL[arr[i]]}" title="${arr[i]}, temporary"></i>`) : `<i class="${perm ? '' : 'e'}"></i>`).join('');
+  const why = !S.posture ? 'Pick a posture first.' : !S.left ? 'No tokens left this year.' : can ? '' : 'Out of reach. Deal lets you reach neighbouring regions.';
+  const note = S.warn[r] ? `${DIS[S.warn[r]].n} warned here for next year.` : S.hit[r] ? `${DIS[S.hit[r]].n} struck here this year.` : held !== HOME[r] ? `${held} holds it. Push their temporary tokens out and ${HOME[r]} takes it back.` : `Home of ${HOME[r]}.`;
+  const p = $('pop');
+  p.innerHTML = `<h3>${NAME[r]}</h3><div class="who">Held by <b style="color:${COL[held]}">${held}</b>${held !== HOME[r] ? ` · ${HOME[r]} has lost it` : ''}</div><div class="slots">${box(T.p, true)}<span style="width:8px"></span>${box(T.t, false)}</div><p>${note}</p>${why ? `<p>${why}</p>` : ''}<button class="go"${can ? '' : ' disabled'}>Place a token</button>`;
+  p.classList.add('on');
+  const left = Math.min(Math.max(8, pt.x - 108), innerWidth - 224), below = pt.y + 30, top = below + p.offsetHeight > innerHeight - 8 ? pt.y - 30 - p.offsetHeight : below;
+  p.style.left = left + 'px'; p.style.top = Math.max(8, top) + 'px';
+  p.querySelector('.go').onclick = () => { p.classList.remove('on'); place(r); };
+}
+function place(r) {
+  const from = $('left').getBoundingClientRect(), to = svgPoint(...AT[r]), f = document.createElement('div'); f.className = 'fly'; document.body.append(f);
+  const a = f.animate([{ left: from.left + 'px', top: from.top + 'px', transform: 'scale(1)' }, { left: (from.left + to.x) / 2 + 'px', top: Math.min(from.top, to.y) - 120 + 'px', transform: 'scale(1.6)', offset: .5 }, { left: to.x - 8 + 'px', top: to.y - 8 + 'px', transform: 'scale(1)' }], { duration: 650, easing: 'ease-in-out' });
+  a.onfinish = () => {
+    f.remove(); S.left -= 1; S.placed += 1; const T = S.tok[r]; T.t.push(P); let bumped = null; if (T.t.length > 3) bumped = T.t.shift();
+    chrome(); draw(); bump(r, '+1'); if (bumped) toast(`${bumped}'s oldest temporary token is pushed out of ${NAME[r]}`);
+  };
+}
+function bump(r, text) {
+  const g = dyn.querySelector(`.hub[data-r="${r}"]`); g && g.animate([{ transform: 'scale(1)' }, { transform: 'scale(1.25)' }, { transform: 'scale(1)' }], { duration: 380, easing: 'ease-out' });
+  if (g) g.style.transformOrigin = `${AT[r][0]}px ${AT[r][1]}px`;
+  const pt = svgPoint(...AT[r]), sr = stage.getBoundingClientRect(), t = document.createElement('div'); t.className = 'float'; t.textContent = text; t.style.left = pt.x - sr.left + 18 + 'px'; t.style.top = pt.y - sr.top - 30 + 'px'; stage.append(t);
+  t.animate([{ transform: 'translateY(0)', opacity: 1 }, { transform: 'translateY(-26px)', opacity: 0 }], { duration: 900, easing: 'ease-out' }).onfinish = () => t.remove();
+}
+function ripple(r, color) {
+  const [x, y] = AT[r]; for (let k = 0; k < 3; k++) { const c = document.createElementNS(NS, 'circle'); c.setAttribute('cx', x); c.setAttribute('cy', y); c.setAttribute('r', 20); c.setAttribute('fill', 'none'); c.setAttribute('stroke', color); c.setAttribute('stroke-width', 3); dyn.append(c);
+    c.animate([{ r: '20px', opacity: .9 }, { r: '70px', opacity: 0 }], { duration: 1100, delay: k * 220, easing: 'ease-out' }).onfinish = () => c.remove(); }
+}
+let tt; function toast(msg) { const t = $('toast'); t.textContent = msg; t.getAnimations().forEach((a) => a.cancel()); t.animate([{ opacity: 0, transform: 'translate(-50%,-8px)' }, { opacity: 1, transform: 'translate(-50%,0)', offset: .1 }, { opacity: 1, offset: .85 }, { opacity: 0 }], { duration: 3200, fill: 'forwards' }); }
+function banner(t, s) { $('bT').textContent = t; $('bS').textContent = s; $('banner').animate([{ opacity: 0, transform: 'scale(.9)' }, { opacity: 1, transform: 'scale(1)', offset: .15 }, { opacity: 1, offset: .8 }, { opacity: 0 }], { duration: 2600 }); }
+document.querySelectorAll('.pb').forEach((b) => b.onclick = () => {
+  if (S.over) return;
+  S.posture = b.dataset.p; S.left = Math.max(0, (S.posture === 'Defend' ? 1 : 2) + S.bonus - S.placed);
+  toast({ Build: 'Build: grow faster, place 2 tokens at home or with partners', Deal: 'Deal: place 2 tokens, neighbours included, and gain influence', Defend: 'Defend: halve disaster damage, keep home tokens safe, place 1' }[S.posture]);
+  $('pop').classList.remove('on'); chrome(); draw();
+});
+function setupYear() {   // rivals show their next moves, a disaster is warned, and three cards are dealt
+  let pool = MOVES.filter(([who]) => who !== P); S.intents = [0, 1].map(() => { const [who, from, to] = pool[Math.floor(rnd() * pool.length)]; pool = pool.filter(([w]) => w !== who); return { who, from, to, n: 1 }; });
+  const ks = Object.keys(DIS), k = ks[Math.floor(rnd() * ks.length)], w = DIS[k].where[0] === 'HOME' ? [REG[P]] : DIS[k].where; S.warn = { [w[Math.floor(rnd() * w.length)]]: k };
+  deal();
+}
+function newGame(p) { setPlayer(p); S = start(); S.started = true; simStart(); setupYear(); chrome(); draw(); }
+const MOVES = [['US','Americas','Europe'],['China','EastAsia','SEAsia'],['EU','Europe','Gulf'],['UAE','Gulf','SouthAsia'],['China','EastAsia','SouthAsia'],['US','Americas','Oceania'],['Australia','Oceania','SEAsia'],['Indonesia','SEAsia','Oceania'],['US','Americas','Gulf']];
+function newYear() {
+  S.retal = []; S.prep = {}; S.hint = {};
+  S.bud = Math.max(0, S.bud + 1.6 + (S.posture === 'Build' ? .6 : 0)); S.inf += S.posture === 'Deal' ? 2 : 1;
+  S.par += S.posture === 'Build' ? 1.2 : S.posture === 'Deal' ? 1 : .6;
+  for (const n of Object.keys(TREND)) if (n !== P) S.rv[n] += TREND[n] + (rnd() - .5) * 1.4;
+  if (S.year === 2035) { S.over = true; S.posture = null; S.left = 0; S.hand = []; S.intents = []; S.warn = {}; chrome(); draw();
+    banner('Game over', `${P} ends ${(S.par >= 0 ? '+' : '') + S.par.toFixed(1)} vs par, rank ${rankOf(P) + 1} of 7`); $('end').disabled = false; S.plan = null; setTimeout(() => sheet('report'), 2700); return; }
+  S.year += 1; S.posture = null; S.left = 0; S.placed = 0;
+  Object.keys(S.pacts).forEach((k) => { if (S.pacts[k] < S.year) delete S.pacts[k]; });
+  S.bonus = Object.keys(S.pacts).reduce((n, k) => n + (PACTS[k].tokens || 0), 0);
+  draftPlan(); setupYear(); chrome(); draw();
+  if (S.rep) setTimeout(() => sheet('report'), 2700);
+  if (rankOf(P) >= 5) { S.bud += 1; toast(`Catch-up aid: you are in the bottom two, so you get +1 budget`); }
+  if ([2029, 2032, 2035].includes(S.year)) banner(`${S.year} summit`, S.year === 2035 ? 'Final summit. It counts double.' : 'Propose one rule change. Influence buys votes.');
+  else if (rankOf(P) < 5) toast(`${S.year}: pick a posture, then place tokens and play your cards`);
+  $('end').disabled = false;
+}
+$('end').onclick = () => {
+  if (S.over) { $('help').onclick(); return; }
+  if (!S.posture) { toast('Pick a posture first'); $('end').animate([{ transform: 'translateX(0)' }, { transform: 'translateX(-6px)' }, { transform: 'translateX(6px)' }, { transform: 'translateX(0)' }], { duration: 260 }); return; }
+  $('pop').classList.remove('on'); $('end').disabled = true;
+  resolveEconomy();   // every country's national plan runs: yours as you set it, the rest as their bots choose
+  let t = 0; const step = (ms, f) => setTimeout(f, t += ms);
+  // 1. rivals carry out the moves they showed
+  S.intents.forEach((it) => step(500, () => { const T = S.tok[it.to]; T.t.push(it.who); if (T.t.length > 3) T.t.shift(); draw(); bump(it.to, `${it.who} +1`); }));
+  // 2. the warned disaster strikes, seven times in ten
+  const [wr, wk] = Object.entries(S.warn)[0] || [];
+  step(700, () => { S.intents = []; S.hit = {}; S.warn = {};
+    if (wk && rnd() < .7) { S.hit[wr] = wk; draw(); ripple(wr, '#f2cf7a');
+      const shared = wk === 'quake' || wk === 'lane', mult = (S.posture === 'Defend' ? .5 : 1) * (S.prep[wr] ? .5 : 1), loss = +((shared ? .6 : wr === REG[P] ? 1.4 : .8) * mult).toFixed(1);
+      const T = S.tok[wr], k = T.t.indexOf(P); if (k >= 0 && !shared) T.t.splice(k, 1);
+      S.bud = Math.max(0, S.bud - loss); S.par -= loss / 2;
+      toast(`${DIS[wk].n} hit ${NAME[wr]}${shared ? ', and trade slowed for everyone' : ''}. You lose ${loss} budget${mult < 1 ? ' (halved by ' + [S.posture === 'Defend' && 'Defend', S.prep[wr] && 'preparing'].filter(Boolean).join(' and ') + ')' : ''}`);
+    } else if (wk) { draw(); toast(`The ${DIS[wk].n.toLowerCase()} warned for ${NAME[wr]} did not come`); }
+    chrome(); });
+  // 3. retaliation for copying, or for picking a side
+  S.retal.forEach((x) => step(2600, () => { S.bud = Math.max(0, S.bud + x.bud); S.par += x.par; bump(REG[P], '!'); ripple(REG[P], COL[x.who] || '#f2cf7a');
+    toast(`Retaliation: ${x.text}${x.bud ? `, ${(-x.bud).toFixed(1)} budget` : ''}`); chrome(); }));
+  // 4. a new year
+  step(2700, newYear);
+};
+// ---- the economy layer: the v3.2.4 rules engine (SIM) runs under the board ----
+// Every country has a national budget split across six lines. You set yours in the National plan; bots set the rest.
+// Standings add your board points to how your economy runs against a bot playing your country (bot pace).
+let SG = null, SCN = 'calm', PARS = {};
+const f1 = (x) => (Math.round(x * 10) / 10).toFixed(1), f2 = (x) => Number(x).toFixed(2), pct = (x) => `${Math.round(x * 100)}%`;
+const sgn = (x, d = 1) => `${x >= 0 ? '+' : '−'}${Math.abs(x).toFixed(d)}`;
+const yr = (t) => 2026 + t;
+const BUCKET_SHORT = ['Infrastructure', 'R&D', 'Talent', 'Adoption', 'Frontier lab', 'Energy security'];
+function parFor(scn) {   // an all-bot game: par is what a bot would do in each seat
+  if (PARS[scn]) return PARS[scn];
+  let s = SIM.newGame({ scenario: scn, seats: {} });
+  const out = Object.fromEntries(SIM.COUNTRIES.map((n) => [n, [SIM.scoreOf(s, n).score]])), P0 = Object.fromEntries(SIM.COUNTRIES.map((n) => [n, [s.hist[n][0].P]]));
+  while (!SIM.isOver(s)) { const d = {}; for (const n of SIM.COUNTRIES) d[n] = SIM.botDecision(s, n); s = SIM.resolveTurn(s, d);
+    for (const n of SIM.COUNTRIES) { out[n].push(SIM.scoreOf(s, n).score); P0[n].push(s.hist[n].at(-1).P); } }
+  return (PARS[scn] = { score: out, P: P0 });
+}
+const econ = (n) => !SG ? 0 : (SIM.scoreOf(SG, n).score - parFor(SCN).score[n][SG.turn - 1]) / 10;   // economy vs bot pace, in board points [ASM]
+function draftPlan() {   // the adviser drafts the plan a bot would choose; the player can change any of it
+  if (!SG || SIM.isOver(SG)) { S.plan = null; return; }
+  const d = SIM.botDecision(SG, P);
+  S.plan = { event: d.event, borrow: d.borrow, target: d.target, spend: d.spend.map((x) => +x.toFixed(2)), track: d.track, bt: { ...d.bt },
+    pact: { accept: [...d.pact.accept], break: [], propose: null }, reform: false, why: d.why, seen: false };
+}
+function simStart() { SG = SIM.newGame({ scenario: SCN, seats: { [P]: 'human' } }); parFor(SCN); S.rep = null; S.lastRank = null; S.news = []; draftPlan(); }
+const planQ = () => SIM.previewBudget(SG, P, S.plan);
+// Resolve the year for every country: you play your plan, bots play theirs. Runs when you press End.
+function resolveEconomy() {
+  if (!SG || SIM.isOver(SG) || !S.plan) return;
+  const t = SG.turn, dec = {}, lines = {};
+  for (const n of SIM.COUNTRIES) {
+    if (n === P) dec[n] = { event: S.plan.event, borrow: S.plan.borrow, target: S.plan.target, spend: S.plan.spend.map(Number), track: S.plan.track,
+      bt: { ...S.plan.bt }, pact: { accept: [...S.plan.pact.accept], break: [...S.plan.pact.break], propose: S.plan.pact.propose }, reform: !!S.plan.reform };
+    else { dec[n] = SIM.botDecision(SG, n); lines[n] = SIM.botLine(n, dec[n]); }
+  }
+  const rank0 = rankOf(P);
+  SG = SIM.resolveTurn(SG, dec);
+  const page = SIM.frontPage(SG, P, S.news);
+  S.news = [...S.news, ...page.map((x) => x.id)];
+  S.rep = { t, page, lines, dec: dec[P], rank0 };
+  if (SIM.isOver(SG)) S.plan = null;   // no plan after 2035
+}
+// ---- pieces shared by the plan and the report ----
+const LINKS5 = [['Power', 'Power'], ['Grid', 'Grid'], ['Water', 'Water'], ['DC', 'Data centres'], ['Chip', 'Chips']];
+function chainHTML(s, prev) {
+  const v = LINKS5.map(([k]) => s[k]), wi = v.indexOf(Math.min(...v));
+  return `<div class="chain">${LINKS5.map(([k, l], i) => { const d = prev ? s[k] - prev[k] : 0;
+    return `<span class="lk${i === wi ? ' weak' : ''}" title="${l} ${f1(s[k])} of 10"><i style="height:${Math.max(6, s[k] * 10)}%"></i><b>${f1(s[k])}${Math.abs(d) > .05 ? `<em class="${d > 0 ? 'up' : 'down'}">${sgn(d)}</em>` : ''}</b><small>${l}</small></span>`; }).join('')}</div>
+    <p><small>The five links of your AI chain. Compute equals the weakest one (${LINKS5[wi][1].toLowerCase()}, ${f1(v[wi])}). Infrastructure money builds the weakest link first.</small></p>`;
+}
+const METERS4 = [['fiscal', 'Debt'], ['energy', 'Energy'], ['water', 'Water'], ['cyber', 'Cyber']];
+const tone = (v) => (v >= 1 ? 'm4' : v >= .75 ? 'm3' : v >= .5 ? 'm2' : 'm1');
+function projectMeters() {   // next year's meters if you keep this plan and everyone else plays as their bot
+  const t = SG.turn; if (t >= SIM.TURNS) return null;
+  const dec = {}; for (const n of SIM.COUNTRIES) dec[n] = n === P ? { ...S.plan, spend: S.plan.spend.map(Number) } : SIM.botDecision(SG, n);
+  const nx = SIM.resolveTurn(SG, dec); return { m: SIM.crisisMeters(nx, P, t + 1), cool: nx.cool[P] };
+}
+function metersHTML(ghost) {
+  const t = SG.turn, m = SIM.crisisMeters(SG, P, t), cool = (k, c = SG.cool[P], tt = t) => k !== 'fiscal' && tt <= (c?.[k] ?? 0);
+  return `<div class="meters4">${METERS4.map(([k, l]) => { const g = ghost?.m?.[k];
+    return `<div class="m4c ${cool(k) ? 'cool' : tone(m[k])}"><b>${pct(m[k])}</b><small>${l}${cool(k) ? ' · safe' : ''}</small><span class="mt"><i class="ml"></i>${g === undefined ? '' : `<i class="mg ${tone(g)}" style="width:${Math.min(100, g / 1.25 * 100)}%"></i>`}<i class="mn" style="width:${Math.min(100, m[k] / 1.25 * 100)}%"></i></span>${g === undefined ? '' : `<small class="${g >= 1 && !cool(k, ghost.cool, t + 1) ? 'down' : ''}">next ${cool(k, ghost.cool, t + 1) ? 'safe' : pct(g)}</small>`}</div>`; }).join('')}</div>
+    <p><small>Crisis meters. Energy, water or cyber at 100% (the white line) at the start of a year means that crisis hits that year${t < SIM.CRISIS_FROM ? ` (none before ${yr(SIM.CRISIS_FROM)})` : ''}. Debt above 100% two years running means austerity: your base budget halves. "Next" is next year on this plan.</small></p>` +
+    (ghost ? METERS4.filter(([k]) => k !== 'fiscal' && ghost.m[k] >= 1 && !cool(k, ghost.cool, t + 1)).map(([k, l]) => `<div class="alert bad"><b>${l} crisis next year on this plan.</b> Fix: ${SIM.CRISES[k].fix}.</div>`).join('') : '');
+}
+function shockHTML() {
+  const t = SG.turn, out = [], now = SIM.shockWarning(P, t), metric = (m) => (m === 'Interest' ? SG.hist[P].at(-1).interest : SG.st[P][m]);
+  if (now) { const q = SIM.previewBudget(SG, P, {}); out.push(q.hit ? `<div class="alert bad"><b>This year: ${now.name}.</b> It will hit you${now.metric === 'Always' ? ', though your own innovation softens it' : ` (${now.metric === 'H' ? 'energy security' : now.metric.toLowerCase()} is ${f2(metric(now.metric))})`}.</div>` : `<div class="alert"><b>This year: ${now.name}.</b> You are ready, so it misses you.</div>`); }
+  const nx = t < SIM.TURNS ? SIM.shockWarning(P, t + 1) : null;
+  if (nx) { if (nx.metric === 'Always') out.push(`<div class="alert warn"><b>Next year:</b> ${nx.text}</div>`);
+    else { const v = metric(nx.metric), ok = nx.cmp === '<' ? v >= nx.threshold : v <= nx.threshold; out.push(`<div class="alert ${ok ? '' : 'warn'}"><b>Next year:</b> ${nx.text} Now ${f2(v)}${ok ? ', so you are on track.' : '. Act this year.'}</div>`); } }
+  return out.join('');
+}
+function statsHTML(n = P) {
+  const h = SG.hist[n].at(-1), s = SG.st[n], tt = SG.turn - 1, F = SIM.frontier(Math.min(SG.turn, SIM.TURNS)), pace = parFor(SCN).P[n][tt];
+  const row = [['Prosperity', `${f2(h.P)}`, `bot pace ${f2(pace)}`], ['AI adoption', pct(s.Adopt)], ['Talent', f1(s.Talent), `max ${SIM.C[n].TalCap}`], ['Innovation', f1(s.Innov)],
+    ['Lab vs frontier', `${f1(s.Lab)} / ${f1(F)}`], ['Compute', f1(h.compute)], ['Energy security', f1(s.H)], ['Investor confidence', pct(s.Conf)], ['Debt', f1(s.Debt)],
+    ['Interest bill', f2(h.interest)], ['Hosting income', f2(h.HostRent)], ['AI stack you own', pct(h.Own)]];
+  return `<div class="st12">${row.map(([l, v, x]) => `<span><b>${v}</b><small>${l}${x ? ` (${x})` : ''}</small></span>`).join('')}</div>`;
+}
+const fx = (list) => SIM.fmtEffects(list) || 'nothing now';
+// ---- the national plan ----
+function planHTML() {
+  if (!SG || !S.plan) return `<h3>National plan</h3><p>The game is over. Play again to plan a new country.</p>`;
+  const d = S.plan, t = SG.turn, q = planQ(), card = SIM.DECK[P][t], s = SG.st[P];
+  const spent = d.spend.reduce((a, b) => a + Number(b), 0), budget = Math.max(0, q.budget), max = Math.max(1, Math.ceil(Math.max(budget, spent) * 2) / 2);
+  const lands = SIM.landing(SG, t), offers = SIM.offersOf(SG, P, t), mine = SIM.activePacts(SG, P, t), props = SIM.proposable(SG, P, t);
+  const pick = props.find((o) => o.id === d.pact.propose), ans = pick ? SIM.answerTo(SG, P, pick) : null;
+  const roleFx = (o) => SIM.PACTS[o.type][o.member === P ? 'member' : 'host'].map(([k, v]) => [k, o.member === P && o.worse && v < 0 ? v * 1.5 : v]);
+  const other = (o) => SIM.counterpart(o, P), red = SIM.redOf(SG, P), held = SG.rec[P].held || [0, 0];
+  const nb = SIM.landing(SG, t).length + offers.length + mine.length;
+  return `<h3>National plan, ${yr(t)}</h3>
+    <div class="hint">${avatar('adviser', 44)}<p>${S.plan.seen ? 'Your plan so far.' : 'I drafted this the way a cautious government would.'} <b>Goal for ${P}:</b> ${esc(SIM.PROFILE[P].goal)} Change anything, or keep it and press End on the board.</p></div>
+    <div class="pbar"><button class="sm" data-pa="adv">Use the adviser's plan</button><button class="sm" data-pa="rep" ${S.rep ? '' : 'disabled'}>Last year's report</button></div>
+    <h4>Your country now</h4>${chainHTML(s)}${statsHTML()}
+    <h4>World, shocks and crises</h4>${q.world ? `<div class="wev"><small>World event ${yr(t)}</small><b>${esc(q.world.name)}</b><span>${esc(q.world.text)}</span><small>Effect on ${P}: ${fx(q.worldFx)}.</small></div>` : ''}
+    <p><small>World energy pressure ${f2(q.Gp)}${q.Gp > 1 ? ': demand is above supply, so importers pay more for fuel and power' : ': supply covers demand'}.</small></p>
+    ${q.crises.map((c) => `<div class="alert bad"><b>${SIM.CRISES[c].name} this year.</b> Your ${c} meter was full: ${fx(SIM.CRISES[c].effects)}.</div>`).join('')}
+    ${metersHTML(projectMeters())}${shockHTML()}
+    <h4>1. This year's headline</h4><p class="hl">${esc(card[0])}</p>
+    ${['A', 'B'].map((k, i) => `<button class="opt${d.event === k ? ' on' : ''}" data-pa="ev" data-v="${k}"><b>${k}</b><span>${esc(card[i + 1])}<small>${esc(fx(SIM.eventEffects(SG, P, t, k) ? Object.entries(SIM.eventEffects(SG, P, t, k)).filter(([, v]) => Math.abs(v) > 1e-9) : []))}</small></span></button>`).join('')}
+    ${nb || props.length ? `<h4>2. Research breakthroughs and pacts</h4>` : ''}
+    ${lands.map((b) => { const owner = SIM.ownerOf(SG, b), txt = SIM.responseText(b, null, owner);
+      return `<div class="wev bt"><small>Breakthrough ${yr(t)} · ${b.track} research</small><b>${esc(b.name)}</b><span>${esc(b.text)}</span><small>Owner: ${owner || 'a global consortium'}, the top funder of ${b.track} research.</small></div>` +
+        (owner === P ? `<div class="alert ok"><b>You own it.</b> ${fx(SIM.responseEffects(b, 'own', s))} now, and royalties for 3 years.</div>` :
+          SIM.RESPONSE_KINDS.map((k) => `<button class="opt${d.bt[b.id] === k ? ' on' : ''}" data-pa="bt" data-id="${b.id}" data-v="${k}"><b>${SIM.RESPONSES[k].label}</b><span>${esc(txt[k])}<small>${esc(fx(SIM.responseEffects(b, k, s)))}</small></span></button>`).join('')); }).join('')}
+    ${offers.map((o) => { const on = d.pact.accept.includes(o.id), ex = SIM.PACTS[o.type].excl, clash = ex && d.pact.accept.some((id) => id.startsWith(`${ex}.`));
+      return `<div class="offer">${avatar(other(o), 34)}<div><b>${other(o)} offers: ${SIM.PACTS[o.type].name}</b>${o.reneg ? ' (renegotiated: your costs +50%)' : ''}<small>${esc(SIM.PACTS[o.type].text)} Runs ${yr(t + 1)} to ${yr(t + 3)}. You get ${fx(roleFx(o))} a year.</small>
+        ${clash ? '<small class="down">You cannot sign both the US chip pact and the China factory deal.</small>' : `<span class="seg"><button data-pa="offer" data-id="${o.id}" data-v="1" class="${on ? 'on' : ''}">Accept</button><button data-pa="offer" data-id="${o.id}" data-v="0" class="${on ? '' : 'on'}">Decline</button></span>`}</div></div>`; }).join('')}
+    ${mine.map((p) => { const brk = d.pact.break.includes(p.id), o = p.host === P ? p.member : p.host;
+      return `<div class="offer">${avatar(o, 34)}<div><b>${SIM.PACTS[p.type].name} with ${o}</b>, to ${yr(p.to)}<small>This year: ${fx(roleFx(p))}.</small>${p.to > t ? `<button class="sm${brk ? ' on' : ''}" data-pa="brk" data-id="${p.id}">${brk ? 'Breaking it (tap to keep)' : 'Break it'}</button><small>Breaking costs ${pct(-SIM.BREAK.conf)} confidence and ${-SIM.BREAK.cash} now.</small>` : ''}</div></div>`; }).join('')}
+    ${props.length ? `<p><label class="sel">Propose a pact (one a year): <select data-pa="propose"><option value="">No proposal</option>${props.map((o) => `<option value="${o.id}" ${o.id === d.pact.propose ? 'selected' : ''}>${SIM.PACTS[o.type].name} with ${other(o)}${o.type === 'energy' ? (o.member === P ? ' (you buy)' : ' (you sell)') : ''}</option>`).join('')}</select></label></p>
+      ${pick ? `<p><small>You would get ${fx(roleFx(pick))} a year, ${yr(t + 1)} to ${yr(t + 3)}. <span class="${ans.ok ? 'up' : ans.ok === false ? 'down' : ''}">${ans.ok ? 'They will accept: ' : ans.ok === false ? 'They will refuse: ' : ''}${esc(ans.why)}.</span></small></p>` : ''}` : ''}
+    <h4>3. Spend the national budget</h4>
+    <div class="money"><b>${f2(budget)}</b><span>to spend this year<small>Base ${f2(q.base)}${q.crisis ? ' (halved by austerity)' : ''}, interest −${f2(q.interest)}, fuel ${q.fuel >= 0 ? '−' : '+'}${f2(Math.abs(q.fuel))}${d.borrow ? `, borrowed +${d.borrow}` : ''}${Math.abs(q.eventCash) > .005 ? `, events, research and pacts ${sgn(q.eventCash, 2)}` : ''}${q.inc ? `, steering −${f2(q.inc)}` : ''}. Your card budget on the board is separate: it pays for deals and cards.</small></span></div>
+    ${SIM.BUCKETS.map((b, i) => `<div class="sl"><label for="pl${i}">${BUCKET_SHORT[i]}</label><output id="po${i}">${f2(d.spend[i])}</output><input id="pl${i}" type="range" min="0" max="${max}" step="0.05" value="${d.spend[i]}" data-i="${i}">
+      <small>${esc(SIM.BUCKET_HELP[i])}${i === 4 && s.Lab < SIM.frontier(t) - 3 ? ' <span class="down">Your lab is far behind the frontier.</span>' : ''}</small>${i === 1 ? `<span class="trk">Aim R&D at: ${SIM.TRACKS.map((tr) => `<button class="sm${d.track === tr ? ' on' : ''}" data-pa="track" data-v="${tr}" title="${esc(SIM.TRACK_HELP[tr])}">${tr}</button>`).join('')}</span><small>${esc(trackLine(d.track))}</small>` : ''}</div>`).join('')}
+    <div class="spent"><i style="width:${Math.min(100, budget > 0 ? spent / budget * 100 : 0)}%" class="${spent > budget + 1e-9 ? 'over' : ''}"></i></div><p id="pleft"><small>${leftText(spent, budget)}</small></p>
+    <p><small>Private investors add about <b>${f2(q.pv)}</b>${q.flight < 1 ? ' (cut by 30%: compute is too low)' : ''}${red > .05 ? `, less because of red tape` : ''}.</small></p>
+    <h4>4. Red tape, borrowing and private money</h4>
+    <p><small>Red tape <b>${pct(red)}</b>: that share of infrastructure and lab money waits a year for approvals, and a quarter of it is lost to delay.${held[0] + held[1] > .005 ? ` ${f2(held[0] + held[1])} approved from last year arrives now.` : ''}</small></p>
+    ${red > SIM.G.redFloor + 1e-9 ? `<button class="sm${d.reform ? ' on' : ''}" data-pa="reform">${d.reform ? 'Cutting red tape (tap to undo)' : 'Cut red tape'}</button><small> Costs ${SIM.G.reformCash} now and ${pct(SIM.G.reformConf)} confidence; red tape falls by ${pct(SIM.G.reformCut)}.</small>` : '<p><small>Red tape is at its floor.</small></p>'}
+    <p>Borrow this year: <span class="seg">${[0, 1, 2, 3].map((b) => `<button data-pa="borrow" data-v="${b}" class="${d.borrow === b ? 'on' : ''}">${b}</button>`).join('')}</span></p>
+    <p><small>Debt is for good: interest comes out of every future budget.</small></p>
+    <p><label class="sel">Steer private money to: <select data-pa="target">${['None', ...SIM.BUCKETS].map((b) => `<option ${d.target === b ? 'selected' : ''}>${b}</option>`).join('')}</select></label></p>
+    <p><small>Steering costs ${SIM.G.incCost} a year. Changing it after the first year costs ${pct(SIM.G.reversal)} confidence.</small></p>
+    <button class="go1 done" data-pa="close">Done: back to the board</button>`;
+}
+function trackLine(tr) {
+  const b = SIM.BREAKTHROUGHS.find((x) => x.track === tr && !SG.bt?.[x.id]);
+  if (!b) return `Nothing left to discover in ${tr} before 2035. The money still raises innovation.`;
+  const o = SIM.outlook(SG, b, SG.turn);
+  return `Next in ${tr}: ${b.name}, due ${o.year > SIM.TURNS ? 'after 2035' : yr(o.year)}. Top funder so far: ${o.owner ? (o.owner === P ? 'you' : o.owner) : 'nobody'}. The top funder owns it.`;
+}
+const leftText = (spent, budget) => { const left = budget - spent; return `Planned ${f2(spent)} of ${f2(budget)}. ${left > .05 ? `${f2(left)} left: unspent money is lost.` : left < -.001 ? `<span class="down">Over by ${f2(-left)}: every line will be scaled down.</span>` : 'Fully planned.'}`; };
+function renderPlan() {
+  const big = $('big'), top = big.scrollTop || 0;
+  big.innerHTML = `<button class="close" aria-label="Close">&times;</button>${planHTML()}`; big.scrollTop = top; bindPlan();
+}
+function bindPlan() {
+  const big = $('big'), d = S.plan;
+  big.querySelector('.close').onclick = () => { $('modal').classList.remove('on'); chrome(); };
+  big.querySelectorAll('[data-pa]').forEach((el) => {
+    const a = el.dataset.pa;
+    if (el.tagName === 'SELECT') { el.onchange = () => { if (a === 'propose') d.pact.propose = el.value || null; else d.target = el.value; renderPlan(); }; return; }
+    el.onclick = () => {
+      if (a === 'close') { $('modal').classList.remove('on'); chrome(); return; }
+      if (a === 'rep') { sheet('report'); return; }
+      if (a === 'adv') { draftPlan(); S.plan.seen = true; toast("Back to the adviser's plan"); }
+      if (a === 'ev') d.event = el.dataset.v;
+      if (a === 'bt') d.bt[el.dataset.id] = el.dataset.v;
+      if (a === 'offer') { const id = el.dataset.id; d.pact.accept = d.pact.accept.filter((x) => x !== id); if (el.dataset.v === '1') d.pact.accept.push(id); }
+      if (a === 'brk') { const id = el.dataset.id; d.pact.break = d.pact.break.includes(id) ? d.pact.break.filter((x) => x !== id) : [...d.pact.break, id]; }
+      if (a === 'track') d.track = el.dataset.v;
+      if (a === 'borrow') d.borrow = +el.dataset.v;
+      if (a === 'reform') d.reform = !d.reform;
+      renderPlan();
+    };
+  });
+  big.querySelectorAll('input[type=range]').forEach((el) => {
+    const i = +el.dataset.i;
+    el.oninput = () => { d.spend[i] = +el.value; $('po' + i).textContent = f2(el.value); const q = planQ(), spent = d.spend.reduce((x, y) => x + y, 0), b = Math.max(0, q.budget);
+      const bar = big.querySelector('.spent i'); if (bar) { bar.style.width = `${Math.min(100, b > 0 ? spent / b * 100 : 0)}%`; bar.className = spent > b + 1e-9 ? 'over' : ''; }
+      $('pleft').innerHTML = `<small>${leftText(spent, b)}</small>`; };
+    el.onchange = () => renderPlan();
+  });
+}
+// ---- the year report ----
+const DRIVERS5 = { links: 'Links and compute', Adopt: 'AI adoption', Innov: 'Innovation', Lab: 'Frontier lab', time: 'The frontier moving on' };
+function reportHTML() {
+  const r = S.rep; if (!r) return '<h3>Year report</h3><p>No year has ended yet.</p>';
+  const t = r.t, a = SG.hist[P][t - 1], h = SG.hist[P][t], parP = parFor(SCN).P[P], dP = h.P - a.P;
+  const ex = SIM.explainChange(P, a, h, t - 1, t), mx = Math.max(.01, ...Object.values(ex).map(Math.abs));
+  const w = warnings(h, r.dec), rv = RIVALS(), rk = rankOf(P);
+  const over = SIM.isOver(SG), sc = SIM.scoreOf(SG, P);
+  const bt = Object.entries(SG.bt || {}).filter(([, x]) => x.year === t), deals = (SG.deals || []).filter((x) => x.t === t);
+  const KIND = { own: 'own', license: 'licensed', copy: 'copied', codev: 'are co-developing', skip: 'skipped' };
+  return `<h3>${over ? 'Final report, 2035' : `Year report, ${yr(t)}`}</h3>
+    <div class="money"><b>${f2(h.P)}</b><span>prosperity, ${sgn(dP, 2)} this year<small>Bot pace for ${P}: ${f2(parP[t])}. You are ${h.P >= parP[t] ? 'ahead of' : 'behind'} it by ${f2(Math.abs(h.P - parP[t]))}.</small></span></div>
+    ${over ? `<div class="alert ok"><b>${P} finishes rank ${rk + 1} of 7, ${sgn(rv[rk][1])} vs par.</b> Economy score ${f1(sc.score)} (growth ${pct(sc.growth)}, resilience ${f1(sc.res)}${sc.goal ? ', goal met: +25' : ', goal missed'}); bot pace ${f1(parFor(SCN).score[P][SIM.TURNS])}. Board points ${sgn(S.par)}.</div>` : ''}
+    <h4>Why prosperity moved</h4><div class="drv">${Object.entries(ex).map(([k, v]) => `<span><small>${DRIVERS5[k]}</small><em><i class="${v >= 0 ? 'pos' : 'neg'}" style="width:${Math.abs(v) / mx * 50}%;${v >= 0 ? 'left:50%' : 'right:50%'}"></i></em><b>${sgn(v, 2)}</b></span>`).join('')}</div>
+    <p><small>Each bar is that driver's exact share of the change, so they add up to ${sgn(dP, 2)}.</small></p>
+    ${chainHTML(SG.st[P], { Power: a.Power, Grid: a.Grid, Water: a.Water, DC: a.DC, Chip: a.Chip })}
+    ${h.crises?.length ? h.crises.map((c) => `<div class="alert bad"><b>${SIM.CRISES[c].name}.</b> Your ${c} meter was full: ${fx(SIM.CRISES[c].effects)}.</div>`).join('') : ''}
+    ${h.hit ? `<div class="alert bad"><b>${esc(h.shock)} hit you.</b></div>` : ''}
+    ${w.map(([c, x]) => `<div class="alert ${c}">${x}</div>`).join('')}
+    ${bt.length ? `<h4>Breakthroughs</h4>${bt.map(([id, x]) => `<p><b>${esc(SIM.BT[id].name)}</b>: owned by ${x.owner || 'a global consortium'}. You ${KIND[x.resp[P]]} it.</p>`).join('')}` : ''}
+    ${deals.length ? `<h4>Pacts</h4>${deals.filter((x) => x.by === P || x.host === P || x.member === P).map((x) => `<p><small>${x.kind === 'signed' ? `${x.by} signed the ${SIM.PACTS[x.type].name} (${x.host} and ${x.member}), ${yr(t + 1)} to ${yr(t + 3)}.` : x.kind === 'broken' ? `${x.by} broke the ${SIM.PACTS[x.type].name}.` : `${x.by} proposed the ${SIM.PACTS[x.type].name}; ${esc(x.why || 'the other side decides next year')}.`}</small></p>`).join('')}<p><small>${deals.filter((x) => x.kind === 'signed').length} pacts signed and ${deals.filter((x) => x.kind === 'broken').length} broken worldwide.</small></p>` : ''}
+    ${r.page.length ? `<h4>In the papers</h4><div class="paper">${r.page.map((c, i) => `<article style="--tilt:${[-1.2, .8, -.4, .5][i]}deg"><header><b>${esc(c.name)}</b><small>${esc(c.city)} · ${c.year}</small></header><h5>${esc(c.headline)}</h5>${c.dek ? `<p>${esc(c.dek)}</p>` : ''}</article>`).join('')}</div><p><small>All outlets are made up. The satire is about governments, rich and poor alike.</small></p>` : ''}
+    <h4>Standings</h4><table class="tbl"><tr><th>Country</th><th>vs par</th><th>Economy</th><th>Board</th></tr>${rv.map(([n, v], i) => `<tr class="${n === P ? 'me' : ''}"><td>${i + 1}. ${n === P ? n + ' (you)' : n}${n === P && r.rank0 !== null && r.rank0 !== i ? ` <span class="${i < r.rank0 ? 'up' : 'down'}">${i < r.rank0 ? '▲' : '▼'}</span>` : ''}</td><td>${sgn(v)}</td><td>${sgn(econ(n))}</td><td>${sgn(n === P ? S.par : S.rv[n])}</td></tr>`).join('')}</table>
+    <details><summary>What the bots did</summary>${Object.entries(r.lines).map(([n, x]) => `<p><small>${esc(x)}</small></p>`).join('')}</details>
+    ${over ? '<button class="go1 done" data-pa="again">Play again</button>' : `<button class="go1 done" data-pa="plan">Plan ${yr(t + 1)}</button>`}`;
+}
+function warnings(h, dec) {
+  const w = [], stress = SG.rec[P].stress.at(-1);
+  if (h.crisis) w.push(['bad', 'Fiscal crisis: austerity halved your base budget. Cut borrowing and interest to recover.']);
+  if (h.flight < 1) w.push(['bad', `Investors pulled back because compute was below ${SIM.G.flightThr}: private money cut by 30%.`]);
+  if (stress > SIM.G.crisisThr) w.push(['warn', `Debt stress is ${pct(stress)} of your base budget. Two years above ${pct(SIM.G.crisisThr)} triggers austerity.`]);
+  if (h.scale < 1) w.push(['warn', 'You planned more than you had, so every line was scaled down.']);
+  if (h.budget - h.spent > .3 && h.budget > 0) w.push(['warn', `${f1(h.budget - h.spent)} of your budget went unspent and was lost.`]);
+  if (dec && dec.spend[4] > 0 && h.Lab < h.F) w.push(['warn', `Your lab is behind the frontier (${f1(h.Lab)} vs ${f1(h.F)}), so it earns little.`]);
+  if (h.leak >= .03) w.push(['warn', `${pct(h.leak)} of your talent left this year.`]);
+  if (h.fuel > .3) w.push(['warn', `Fuel imports cost ${f2(h.fuel)} this year. Energy security cuts this.`]);
+  if (h.fuel < -.3) w.push(['ok', `Energy exports earned you ${f2(-h.fuel)} this year.`]);
+  return w;
+}
+SHEETS.plan = planHTML;
+SHEETS.report = reportHTML;
+
+function econWatch() {   // this year's shock and crises join the watch list
+  if (!SG || !S.plan || SIM.isOver(SG)) return [];
+  const q = planQ(), out = q.crises.map((c) => ['var(--bad)', `${SIM.CRISES[c].name} in ${P} this year`, true, REG[P]]);
+  if (q.hit) out.push(['var(--bad)', `${q.shock} will hit ${P} this year`, true, REG[P]]);
+  const nx = SG.turn < SIM.TURNS ? SIM.shockWarning(P, SG.turn + 1) : null;
+  if (nx) out.push(['var(--warn)', `Next year: ${nx.name.toLowerCase()} (see your plan)`, true, REG[P]]);
+  return out;
+}
+const you0 = SHEETS.you;
+SHEETS.you = () => you0() + (SG ? `<div class="srow"><svg class="ico"><use href="#i-build"/></svg><b>Economy vs bot pace: ${sgn(econ(P))}</b><small>How your national plan runs against a bot playing ${P}, in board points (a tenth of the economy score gap). Standings add this to your board points: ${sgn(S.par)} + ${sgn(econ(P))}.</small></div>
+  <div class="srow"><svg class="ico"><use href="#i-par"/></svg><b>Economy score ${f1(SIM.scoreOf(SG, P).score)}</b><small>100 × prosperity growth since 2027, plus 5 × resilience, plus 25 if you meet your goal: ${esc(SIM.PROFILE[P].goal)}</small></div>
+  <button class="go1 done" data-pa="plan">Open the national plan</button>` : '');
+const sheet0 = sheet;
+sheet = function (kind) {   // the plan and the report have their own buttons
+  sheet0(kind);
+  if (kind === 'plan') { if (S.plan) S.plan.seen = true; bindPlan(); chrome(); }
+  if (kind === 'you') $('big').querySelectorAll('[data-pa="plan"]').forEach((el) => el.onclick = () => sheet('plan'));
+  if (kind === 'report') $('big').querySelectorAll('[data-pa]').forEach((el) => el.onclick = () => { if (el.dataset.pa === 'plan') sheet('plan'); else { $('modal').classList.remove('on'); $('help').onclick(); } });
+};
+$('planB').onclick = () => sheet('plan');
+
+new ResizeObserver(() => $('pop').classList.remove('on')).observe(stage);
+setPlayer(P); simStart(); setupYear(); chrome(); draw();
+// ---- opener ----
+let pick = P;
+let drawPick = () => { $('pick').innerHTML = Object.keys(TREND).map((k) => `<button role="radio" aria-checked="${k === pick}" data-k="${k}">${avatar(k, 52)}<span>${k}</span></button>`).join(''); $('pick').querySelectorAll('button').forEach((b) => b.onclick = () => { pick = b.dataset.k; drawPick(); }); };
+let pickS = SCN;
+const drawProf = () => { const f = SIM.PROFILE[pick]; $('prof').innerHTML = `<b>${pick}</b> <span>${esc(f.hand)}</span><span><i>Goal:</i> ${esc(f.goal)}</span><small>${esc(f.says)} ${esc(f.does.replace(/^Bot does:/, 'Played by a bot, it'))}</small>`;
+  $('scn').querySelectorAll('button').forEach((b) => b.setAttribute('aria-checked', String(b.dataset.s === pickS))); };
+$('scn').querySelectorAll('button').forEach((b) => b.onclick = () => { pickS = b.dataset.s; drawProf(); });
+const drawPick0 = drawPick; drawPick = () => { drawPick0(); drawProf(); };
+drawPick();
+function begin() { if (!S.started || S.over || pick !== P || pickS !== SCN) { SCN = pickS; newGame(pick); } }
+$('cast').innerHTML = ['adviser','Japan','scientist','labchief','captain'].map((k) => `<figure>${avatar(k, 56)}<figcaption>${CAST[k].r}</figcaption></figure>`).join('');
+$('cast').querySelectorAll('figure').forEach((f, i) => f.animate([{ opacity: 0, transform: 'translateY(14px)' }, { opacity: 1, transform: 'none' }], { duration: 400, delay: 150 + i * 60, fill: 'backwards', easing: 'ease-out' }));
+const hideOpener = () => $('opener').animate([{ opacity: 1 }, { opacity: 0 }], { duration: 250 }).onfinish = () => { $('opener').hidden = true; };
+$('tSkip').onclick = () => { begin(); hideOpener(); setTimeout(() => toast(`Your turn, ${P}. Pick a posture, then place tokens on the glowing regions.`), 300); };
+$('tStart').onclick = () => { begin(); hideOpener(); setTimeout(() => tour(0), 280); };
+$('deckB').onclick = () => sheet('deck');
+$('tDeck').onclick = () => { hideOpener(); setTimeout(() => sheet('deck'), 280); };
+$('help').onclick = () => { pick = P; pickS = SCN; drawPick(); $('pnote').hidden = !S.started || S.over; $('opener').hidden = false; $('opener').animate([{ opacity: 0 }, { opacity: 1 }], { duration: 250 }); };
+// ---- tutorial: spotlight a real part of the board, with the adviser explaining it ----
+const TOUR = [
+  ['#board', 'adviser', 'This is the world', 'Seven regions, linked by trade routes. Your home region is where you start strongest. Borders follow India\'s official map.'],
+  ['.hub[data-r="Gulf"]', 'UAE', 'Region markers', 'The centre colour shows who holds a region. The number counts tokens. The ring shows each country\'s share. Tap one any time for details.'],
+  ['.lane', 'captain', 'Sea lanes', 'Gold diamonds mark Hormuz and Malacca. When a chokepoint shuts, trade through it slows for everyone.'],
+  ['.panel.w', 'US', 'Rivals show their hand', 'Arrows on the map and this panel show what rivals and the weather will do at year end. Plan around them.'],
+  ['.panel[data-sheet="rules"]', 'EU', 'World rules', 'Five rules shape everyone\'s options. Summits in 2029, 2032 and 2035 vote to shift one rule a step.'],
+  ['.panel[data-sheet="rivals"]', 'China', 'Standings vs par', 'Par is where an average player should be by now. Leaders face scrutiny. The last two get catch-up aid.'],
+  ['.post', 'YOU', 'Pick a posture', 'Build grows your economy. Deal reaches further and earns influence. Defend halves disaster damage.'],
+  ['#hand', 'scientist', 'Play cards', 'Cards bring warnings, breakthroughs, offers from other nations and summit votes. Tap one and the person behind it makes their pitch. Three a year, from a deck of 21.'],
+  ['#planB', 'labchief', 'Your national plan', 'Your country also runs an economy. Split the national budget across six lines, watch the crisis meters, and race for research breakthroughs. Your adviser drafts a plan each year, so you can leave it as it is.'],
+  ['#end', 'adviser', 'End the year', 'Every country runs its plan, rivals move, disasters strike. Then a year report shows what moved and why. Tap the question mark to see this again.'],
+];
+let step = -1;
+function tour(i) {
+  step = i; const spot = $('spot'), coach = $('coach');
+  if (i < 0 || i >= TOUR.length) { spot.hidden = coach.hidden = true; if (i >= TOUR.length) toast(`Your turn, ${P}. Pick a posture to start.`); return; }
+  const [sel, w0, title, text] = TOUR[i], who = w0 === 'YOU' ? P : w0, el = document.querySelector(sel); if (!el) return tour(i + 1);
+  const b = el.getBoundingClientRect(), pad = 6;
+  Object.assign(spot.style, { left: b.left - pad + 'px', top: b.top - pad + 'px', width: b.width + pad * 2 + 'px', height: b.height + pad * 2 + 'px' }); spot.hidden = false;
+  coach.innerHTML = `${avatar(who, 58)}<div><b>${title}</b><p>${text}</p><div class="cn"><span>${i + 1} of ${TOUR.length}</span><button data-a="skip">Skip</button>${i ? '<button data-a="back">Back</button>' : ''}<button class="nx" data-a="next">${i === TOUR.length - 1 ? 'Play' : 'Next'}</button></div></div>`;
+  coach.hidden = false;
+  const cw = coach.offsetWidth, ch = coach.offsetHeight, below = b.bottom + 14, above = b.top - 14 - ch;
+  const top = below + ch < innerHeight - 8 ? below : above > 8 ? above : Math.max(8, (innerHeight - ch) / 2);
+  coach.style.left = Math.min(Math.max(8, b.left + b.width / 2 - cw / 2), innerWidth - cw - 8) + 'px'; coach.style.top = top + 'px';
+  coach.animate([{ opacity: 0, transform: 'translateY(8px)' }, { opacity: 1, transform: 'none' }], { duration: 220 });
+  coach.querySelector('.nx').focus();
+  coach.querySelectorAll('button').forEach((x) => x.onclick = () => tour(x.dataset.a === 'next' ? i + 1 : x.dataset.a === 'back' ? i - 1 : -1));
+}
+addEventListener('resize', () => { if (step >= 0 && !$('coach').hidden) tour(step); });
+document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !$('coach').hidden) tour(-1); });
+}
+</script>
+</body>
+</html>

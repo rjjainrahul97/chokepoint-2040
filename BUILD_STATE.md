@@ -1,5 +1,7 @@
 # CHOKEPOINT v3.2.4: red tape and the sovereign lab (separate route)
 
+> Board game (v4, Dec 2026) changes are logged in CHANGELOG.md and docs/BALANCE_LOG.md. This file records v1 to v3.2.4 builds.
+
 Build ID: CP-V3.2.4-20261201
 Status: LIVE PLAYTEST ROUTE at /v3/. Older saves are ignored (version v3.2.4).
 

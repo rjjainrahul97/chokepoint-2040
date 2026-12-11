@@ -4,7 +4,9 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "test": "node --test tests/*.test.mjs",
+    "test": "node --test tests/*.test.mjs board/tests/*.test.mjs",
+    "build:board": "node board/build.mjs",
+    "sim:board": "sh board/tools/run-sim.sh",
     "serve": "python3 -m http.server 8000"
   },
   "license": "MIT"

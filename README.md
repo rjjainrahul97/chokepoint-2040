@@ -2,7 +2,23 @@
 
 **Building a frontier lab is one path, not the finish line. Play your country's real hand.**
 
-[Play v3 (playtest)](https://rjjainrahul97.github.io/chokepoint-2040/v3/) · [Play the 2035 game](https://rjjainrahul97.github.io/chokepoint-2040/) · [Rules and philosophy](docs/V3_TURN_RESOLVER.md) · [Tester guide](docs/V3_PLAYTEST.md) · [Build plan](docs/V3_2_PLAN.md) · [Build state](BUILD_STATE.md)
+[Play the board game](https://rjjainrahul97.github.io/chokepoint/) · [Start here](CLAUDE.md) · [Where to look](CONTEXT.md) · [Design](docs/DESIGN.md) · [Balance log](docs/BALANCE_LOG.md) · [Workflows](docs/WORKFLOWS.md) · [Changelog](CHANGELOG.md)
+
+## The current game: the board (v4, December 2026)
+Pick any of 7 countries (India, US, China, EU, UAE, Indonesia, Australia) and lead it from 2027 to 2035 on one screen:
+place tokens on a world map, choose a posture, play up to three cards a year (offers with hidden agendas, breakthroughs,
+disaster warnings), and vote on five world rules at three summits. Underneath, the v3.2.4 economy runs every country's
+national budget, crisis meters, research race and pacts. You win by finishing first: board points plus how your economy
+does against a bot playing your country. Every element is defined in [docs/DESIGN.md](docs/DESIGN.md).
+
+```sh
+npm test               # all suites, including the board build and four smoke games
+npm run build:board    # writes board/index.html from board/src/template.html and v3/
+npm run sim:board      # 25,088 balance games, about 2 minutes
+```
+
+## Earlier versions (kept, still served)
+[v3 playtest](https://rjjainrahul97.github.io/chokepoint-2040/v3/) · [2035 game](https://rjjainrahul97.github.io/chokepoint-2040/) · [Rules and philosophy](docs/V3_TURN_RESOLVER.md) · [Tester guide](docs/V3_PLAYTEST.md) · [Build plan](docs/V3_2_PLAN.md) · [Build state](BUILD_STATE.md)
 
 CHOKEPOINT is a free, mobile-first strategy game about national AI. It started as "can AI-powered R&D make a country sovereign and prosperous?" That question has been sharpened into the thesis above.
 
@@ -13,7 +29,7 @@ People misjudge what matters in AI. Countries are not on a level field and a fro
 
 You win by fixing your binding constraint, getting AI used across your economy, and owning enough of the stack to keep the value at home.
 
-## The current game (v3.2 playtest)
+## The v3.2 playtest (its engine now runs under the board)
 - **Countries:** play India, the UAE, the EU, Indonesia or Australia. The US and China are always bots, too strong to hand to a player. Empty seats are bots, and 2 or 3 players can pass one phone.
 - **Real hands:** each country has a sourced starting hand and its own stretch goal. You are scored against **par**, the score a rule-based bot gets with the same hand.
 - **Turns:** 9 years (2027 to 2035), about 12 to 15 minutes for now. Each year is one event card (A or B), any breakthrough and pact decisions, and one budget split across six lines with your R&D aimed at one of six research tracks.
