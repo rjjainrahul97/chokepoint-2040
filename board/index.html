@@ -179,7 +179,7 @@ button:focus-visible,.hub:focus-visible{outline:2px solid var(--you);outline-off
 .up{color:var(--good)}.down{color:var(--bad)}
 .chain{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;margin:6px 0 2px}.lk{display:grid;justify-items:center;gap:2px;font-size:12px;color:var(--muted)}.lk i{display:block;width:70%;align-self:end;background:var(--good);border-radius:4px 4px 0 0;min-height:4px}.lk{height:96px;grid-template-rows:1fr auto auto}.lk.weak i{background:var(--bad)}.lk.weak small{color:var(--bad)}.lk b{color:var(--ink);font-size:14px}.lk em{font-style:normal;font-size:11px;margin-left:3px}
 .pnow{margin:0 0 8px;font-size:14px;color:var(--muted)}.pnow b{font:700 20px "Barlow Condensed",sans-serif;color:var(--you)}
-.more summary{cursor:pointer;min-height:34px;display:flex;align-items:center;font-size:14px;color:var(--ink)}
+.more summary{cursor:pointer;min-height:34px;display:flex;align-items:center;font-size:14px;color:var(--ink)}.more summary::before{content:'\25B8';margin-right:8px;color:var(--muted)}.more[open] summary::before{content:'\25BE'}
 .st12{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin:8px 0}.st12 span{display:grid;padding:6px 8px;border-radius:8px;background:#12262e}.st12 b{font:600 17px "Barlow Condensed",sans-serif}.st12 small{color:var(--muted);font-size:11px;line-height:1.2}
 .meters4{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin:6px 0}.m4c{display:grid;gap:2px;padding:6px 8px;border-radius:8px;background:#12262e;border:1px solid var(--edge)}.m4c b{font:600 18px "Barlow Condensed",sans-serif}.m4c small{font-size:11px;color:var(--muted)}
 .m4c.m2 b{color:var(--good)}.m4c.m3 b{color:var(--warn)}.m4c.m4{border-color:var(--bad)}.m4c.m4 b{color:var(--bad)}.m4c.cool b{color:var(--water)}
@@ -640,13 +640,13 @@ const EXPOSURE = { EU: { energy: 2.2 }, Indonesia: { energy: 1.3, water: 2.0 }, 
 // Crisis profiles (opt-in, used by the board from v4.1): every country has one named weak spot, so each faces
 // different crises. India's energy exposure already comes from its fuel imports, so it needs no extra multiplier. [ASM]
 const CRISIS_PROFILE = {
-  US: { weak: 'cyber', why: 'the largest online economy to attack', exp: { cyber: 1.3 } },
-  China: { weak: 'water', why: 'a dry north, where much of its industry and compute sits', exp: { water: 1.4 } },
+  US: { weak: 'cyber', why: 'it is the largest online economy to attack', exp: { cyber: 1.3 } },
+  China: { weak: 'water', why: 'its dry north holds much of its industry and compute', exp: { water: 1.4 } },
   EU: { weak: 'energy', why: 'it imports most of its gas', exp: { energy: 2.2 } },
   India: { weak: 'energy', why: 'it imports most of its oil and gas', exp: {} },
   UAE: { weak: 'water', why: 'almost every litre comes from desalination', exp: { water: 1.4 } },
-  Indonesia: { weak: 'water', why: "Jakarta's sinking groundwater and Java's thin grid", exp: { energy: 1.3, water: 2.0 } },
-  Australia: { weak: 'cyber', why: 'an exposed online economy', exp: { cyber: 1.25 } },
+  Indonesia: { weak: 'water', why: "Jakarta's groundwater is sinking and Java's grid is thin", exp: { energy: 1.3, water: 2.0 } },
+  Australia: { weak: 'cyber', why: 'its online economy is exposed', exp: { cyber: 1.25 } },
 };
 
 // Recovery (opt-in): the year after a crisis, half the main damage comes back and confidence bounces; for the two
@@ -2275,7 +2275,7 @@ function metersHTML(ghost) {
   return `<div class="meters4">${METERS4.map(([k, l]) => { const g = ghost?.m?.[k];
     return `<div class="m4c ${cool(k) ? 'cool' : tone(m[k])}"><b>${pct(m[k])}</b><small>${l}${cool(k) ? ' · safe' : ''}</small><span class="mt"><i class="ml"></i>${g === undefined ? '' : `<i class="mg ${tone(g)}" style="width:${Math.min(100, g / 1.25 * 100)}%"></i>`}<i class="mn" style="width:${Math.min(100, m[k] / 1.25 * 100)}%"></i></span>${g === undefined ? '' : `<small class="${g >= 1 && !cool(k, ghost.cool, t + 1) ? 'down' : ''}">next ${cool(k, ghost.cool, t + 1) ? 'safe' : pct(g)}</small>`}</div>`; }).join('')}</div>
     <p><small>Crisis meters. Energy, water or cyber at 100% (the white line) at the start of a year means that crisis hits that year${t < SIM.CRISIS_FROM ? ` (none before ${yr(SIM.CRISIS_FROM)})` : ''}. Debt above 100% two years running means austerity: your base budget halves. "Next" is next year on this plan.</small></p>
-    <p><small><b>${P}'s weak spot: ${SIM.CRISES[SIM.CRISIS_PROFILE[P].weak].label.toLowerCase()}</b>, because of ${esc(SIM.CRISIS_PROFILE[P].why)}. From 2029 this meter rises ${Math.round(SIM.PRESSURE.rise*100)} points more each year. Put ${Math.round(SIM.PRESSURE.need*100)}% of your budget on ${GUARD_TEXT[SIM.CRISIS_PROFILE[P].weak]} each year to cancel it; less cancels part (now +${Math.round(SIM.pressureOf(P, SG.turn, SG.rec[P].guard || []).v*100)}%). After any crisis you recover: half the damage comes back the next year, and that meter reads 30% lower for two years.</small></p>` +
+    <p><small><b>${P}'s weak spot: ${SIM.CRISES[SIM.CRISIS_PROFILE[P].weak].label.toLowerCase()}</b>, because ${esc(SIM.CRISIS_PROFILE[P].why)}. From 2029 this meter rises ${Math.round(SIM.PRESSURE.rise*100)} points more each year. Put ${Math.round(SIM.PRESSURE.need*100)}% of your budget on ${GUARD_TEXT[SIM.CRISIS_PROFILE[P].weak]} each year to cancel it; less cancels part (now +${Math.round(SIM.pressureOf(P, SG.turn, SG.rec[P].guard || []).v*100)}%). After any crisis you recover: half the damage comes back the next year, and that meter reads 30% lower for two years.</small></p>` +
     (ghost ? METERS4.filter(([k]) => k !== 'fiscal' && ghost.m[k] >= 1 && !cool(k, ghost.cool, t + 1)).map(([k, l]) => `<div class="alert bad"><b>${l} crisis next year on this plan.</b> Fix: ${SIM.CRISES[k].fix}.</div>`).join('') : '');
 }
 function shockHTML() {
