@@ -11,6 +11,8 @@ Newest first. Board game = `board/`. Earlier releases have detailed build cards 
 - Engine: profiles, recovery and pressure are opt-in rules in `v3/` (`newGame({ rules })`), off for the v3.2 playtest. New smoke test: crisis-recovery.
 - Published on Rahul's yes (11 Dec: "With screen fixes"). See docs/BALANCE_LOG.md runs 3 and 4.
 
+- Live check on a phone-size screen found two small things, fixed the same day: the weak-spot sentence read "because of it imports" for some countries, and the folded "All 12 numbers" had no open marker.
+
 ## Board v4.0, 11 Dec 2026: one repo
 - The board game's source, build, tests and balance runner moved here from a Claude project folder (`board/`).
 - The board now bundles the engine straight from `v3/`, so there is one copy of the rules.
