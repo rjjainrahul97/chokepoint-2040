@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Chokepoint board mock</title>
+<title>Chokepoint</title>
 <meta name="claude:search" content="A one-screen mock of the Chokepoint strategy board game: the world map sits at the top with labelled panels for world rules, standings and coming moves below it, region markers show who holds each region, arrows show rivals' next moves, and a hand of cards sits at the bottom. Pick a posture, tap a region to place tokens, play cards and end the year to see a disaster strike and a summit begin. Each year you also set a national plan: six budget lines, crisis meters for debt, energy, water and cyber, a research race for breakthroughs, and pacts, while bots run the other six countries; a year report explains what moved. It plays like a digital area-control board game with an economy underneath.">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
@@ -134,7 +134,7 @@ button:focus-visible,.hub:focus-visible{outline:2px solid var(--you);outline-off
 .deck button{display:flex;gap:8px;align-items:center;text-align:left;background:#14303a;border:1px solid var(--edge);border-left:5px solid var(--c);border-radius:10px;padding:6px 8px;min-height:50px;font-size:14px}
 .deck .av{flex:none;border-radius:50%}.deck small{display:block;color:var(--muted);font-size:12px}
 .srow.rt{grid-template-columns:34px minmax(0,1fr);align-items:center}.srow.rt .av{border-radius:50%;grid-row:span 2}
-@media (max-width:560px){.terms{grid-template-columns:1fr}.big.prop .spk .av{width:60px;height:60px}}
+@media (max-width:560px){.op{display:flex;flex-direction:column}.op .why{order:20;grid-template-columns:1fr;margin:16px 0 8px}.op .casth{order:21}.op .cast{order:22}.op .opb{margin-bottom:4px}.op h1{font-size:44px}.op .tag{margin-bottom:10px}.terms{grid-template-columns:1fr}.big.prop .spk .av{width:60px;height:60px}}
 .help{width:34px;height:34px;border-radius:50%;border:1px solid var(--edge);background:#12262e;font:700 16px Barlow,sans-serif}
 /* opener and tutorial */
 .opener{position:fixed;inset:0;z-index:40;display:grid;place-items:center;padding:16px;background:radial-gradient(ellipse at 50% 30%,#123341,#081319 70%);overflow:auto}
@@ -165,8 +165,8 @@ button:focus-visible,.hub:focus-visible{outline:2px solid var(--you);outline-off
 .opts button span{font-weight:400;color:#666;font-size:13px}
 .fly{position:fixed;z-index:20;width:16px;height:16px;border-radius:50%;border:4px solid var(--you);pointer-events:none}
 .float{position:absolute;z-index:6;font:700 18px "Barlow Condensed",sans-serif;color:var(--you);pointer-events:none}
-@media(max-width:760px){.info{grid-template-columns:1fr 1fr}.info .panel.w{grid-column:span 2}.dial{grid-template-columns:20px auto minmax(0,1fr)}.dial .nm{display:none}.ph .x span{display:none}.info{grid-template-rows:auto minmax(0,1fr)}.hand{height:auto;gap:8px;align-items:stretch}.card{flex:1 1 0;max-width:150px;width:auto;height:auto;min-height:84px;margin:0;padding:8px;transform:none;display:flex;flex-direction:column;align-items:center;text-align:center}.card:hover,.card:focus-visible{transform:translateY(-3px)}.card .top{width:100%;margin-bottom:6px}.card b{font-size:15px}.card small{display:none}.pb{width:52px}.pb span{display:none}.end{padding:0 12px;font-size:17px}.brand{display:none}}
-@media(max-width:560px){.rv{grid-template-columns:20px minmax(0,1fr) 34px 16px}.rv .mb{display:none}.rv{font-size:12.5px}.rv .av{width:16px;height:16px}#dials,#rivals,#watch{gap:2px}.dial,.rv,.wl{min-height:16px}.wl{font-size:12.5px}.ph{font-size:14px}.info{gap:6px;padding:6px 8px}.panel{padding:6px 8px}.cap{display:none}.legend span{display:none}
+@media(max-width:760px){.info{grid-template-columns:1fr 1fr}.info .panel.w{grid-column:span 2}.dial{grid-template-columns:20px auto minmax(0,1fr)}.dial .nm{display:none}.ph .x span{display:none}.info{grid-template-rows:auto auto;align-content:start}.hand{height:auto;gap:8px;align-items:stretch}.card{flex:1 1 0;max-width:150px;width:auto;height:auto;min-height:84px;margin:0;padding:8px;transform:none;display:flex;flex-direction:column;align-items:center;text-align:center}.card:hover,.card:focus-visible{transform:translateY(-3px)}.card .top{width:100%;margin-bottom:6px}.card b{font-size:15px}.card small{display:none}.pb{width:56px}.pb span{font-size:11px}.end{padding:0 12px;font-size:17px}.brand{display:none}}
+@media(max-width:560px){.lbl{font-size:17px;stroke-width:4px}.hub .n{font-size:18px}.rv{grid-template-columns:20px minmax(0,1fr) 34px 16px}.rv .mb{display:none}.rv{font-size:12.5px}.rv .av{width:16px;height:16px}#dials,#rivals,#watch{gap:2px}.dial,.rv,.wl{min-height:16px}.wl{font-size:12.5px}.ph{font-size:14px}.info{gap:6px;padding:6px 8px}.panel{padding:6px 8px}.yrs .cap{display:none}.stat .cap{font-size:10px;line-height:1.1}.legend span{display:none}
  .dock{grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"hand hand" "post end";align-items:center;gap:8px 10px;padding:8px 10px}.hand{grid-area:hand;width:100%}.pw{grid-area:post}.end{grid-area:end;min-height:48px}.pb{padding:4px 0}.pb .ico{width:22px;height:22px}.left{margin-top:2px}.yr{width:26px}.stat{padding:3px 7px;font-size:14px}}
 @media(max-height:620px){.hand{height:70px}.card{height:110px}.panel>:not(.ph){display:none}}
 
@@ -178,6 +178,8 @@ button:focus-visible,.hub:focus-visible{outline:2px solid var(--you);outline-off
 .alert{margin:6px 0;padding:8px 10px;border-radius:10px;border:1px solid var(--edge);background:#12262e;font-size:14px;color:var(--ink)}.alert.bad{border-color:var(--bad);background:#33201d}.alert.warn{border-color:var(--warn);background:#2b2412}.alert.ok{border-color:var(--good);background:#15302a}
 .up{color:var(--good)}.down{color:var(--bad)}
 .chain{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;margin:6px 0 2px}.lk{display:grid;justify-items:center;gap:2px;font-size:12px;color:var(--muted)}.lk i{display:block;width:70%;align-self:end;background:var(--good);border-radius:4px 4px 0 0;min-height:4px}.lk{height:96px;grid-template-rows:1fr auto auto}.lk.weak i{background:var(--bad)}.lk.weak small{color:var(--bad)}.lk b{color:var(--ink);font-size:14px}.lk em{font-style:normal;font-size:11px;margin-left:3px}
+.pnow{margin:0 0 8px;font-size:14px;color:var(--muted)}.pnow b{font:700 20px "Barlow Condensed",sans-serif;color:var(--you)}
+.more summary{cursor:pointer;min-height:34px;display:flex;align-items:center;font-size:14px;color:var(--ink)}
 .st12{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin:8px 0}.st12 span{display:grid;padding:6px 8px;border-radius:8px;background:#12262e}.st12 b{font:600 17px "Barlow Condensed",sans-serif}.st12 small{color:var(--muted);font-size:11px;line-height:1.2}
 .meters4{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin:6px 0}.m4c{display:grid;gap:2px;padding:6px 8px;border-radius:8px;background:#12262e;border:1px solid var(--edge)}.m4c b{font:600 18px "Barlow Condensed",sans-serif}.m4c small{font-size:11px;color:var(--muted)}
 .m4c.m2 b{color:var(--good)}.m4c.m3 b{color:var(--warn)}.m4c.m4{border-color:var(--bad)}.m4c.m4 b{color:var(--bad)}.m4c.cool b{color:var(--water)}
@@ -195,7 +197,7 @@ button:focus-visible,.hub:focus-visible{outline:2px solid var(--you);outline-off
 .paper{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:8px 0}.paper article{transform:rotate(var(--tilt));background:#f4efe3;color:#1d1d1d;padding:8px 10px;border-radius:4px;box-shadow:0 4px 14px rgba(0,0,0,.4)}.paper header{display:flex;justify-content:space-between;gap:6px;border-bottom:2px solid #1d1d1d;font:700 13px Georgia,serif}.paper header small{font:400 11px Barlow,sans-serif;color:#555}.paper h5{margin:6px 0 4px;font:700 15px Georgia,serif;line-height:1.2}.big.sheet .paper p{margin:0;font-size:12px;color:#444}
 .tbl tr.me td{color:var(--you);font-weight:600}
 details summary{cursor:pointer;color:var(--muted);margin:10px 0 4px}
-@media(max-width:560px){.st12{grid-template-columns:repeat(2,minmax(0,1fr))}.meters4{grid-template-columns:repeat(2,minmax(0,1fr))}.paper{grid-template-columns:1fr}.drv span{grid-template-columns:96px minmax(0,1fr) 48px}.stat.plan .cap{display:none}}
+@media(max-width:560px){.st12{grid-template-columns:repeat(2,minmax(0,1fr))}.meters4{grid-template-columns:repeat(2,minmax(0,1fr))}.paper{grid-template-columns:1fr}.drv span{grid-template-columns:96px minmax(0,1fr) 48px}}
 </style>
 </head>
 <body>
@@ -227,12 +229,12 @@ details summary{cursor:pointer;color:var(--muted);margin:10px 0 4px}
    <button class="stat" data-sheet="you"><span class="v"><svg class="ico"><use href="#i-coin"/></svg><span id="sBud">6.2</span></span><span class="cap">Budget</span></button>
    <button class="stat" data-sheet="you"><span class="v"><svg class="ico"><use href="#i-voice"/></svg><span id="sInf">3</span></span><span class="cap">Influence</span></button>
    <button class="stat par" data-sheet="you"><span class="v"><svg class="ico"><use href="#i-par"/></svg><span id="sPar">+1.2</span></span><span class="cap">vs par</span></button>
-   <button class="stat plan" id="planB" aria-label="National plan: budget lines, crises and research"><span class="v"><svg class="ico"><use href="#i-build"/></svg><span id="sPlan">5.0</span></span><span class="cap">National plan</span></button>
+   <button class="stat plan" id="planB" aria-label="National plan budget: budget lines, crises and research"><span class="v"><svg class="ico"><use href="#i-build"/></svg><span id="sPlan">5.0</span></span><span class="cap">Plan budget</span></button>
   </div>
  </header>
  <div class="stage" id="stage">
   %BOARD%
-  <button class="legend" data-sheet="map"><svg class="ico"><use href="#i-eye"/></svg><span>How to read the map</span></button>
+  <button class="legend" data-sheet="map" aria-label="How to read the map"><svg class="ico"><use href="#i-eye"/></svg><span>How to read the map</span></button>
   <div class="pop" id="pop" role="dialog" aria-live="polite"></div>
   <div class="toast" id="toast" role="status"></div>
   <div class="banner" id="banner"><div><b id="bT"></b><span id="bS"></span></div></div>
@@ -245,9 +247,9 @@ details summary{cursor:pointer;color:var(--muted);margin:10px 0 4px}
  <footer class="dock">
   <div class="pw">
    <div class="post" role="group" aria-label="Posture">
-    <button class="pb" data-p="Build" aria-pressed="false"><svg class="ico"><use href="#i-build"/></svg><span>Build</span></button>
-    <button class="pb" data-p="Deal" aria-pressed="false"><svg class="ico"><use href="#i-deal"/></svg><span>Deal</span></button>
-    <button class="pb" data-p="Defend" aria-pressed="false"><svg class="ico"><use href="#i-defend"/></svg><span>Defend</span></button>
+    <button class="pb" data-p="Build" aria-pressed="false" aria-label="Build posture"><svg class="ico"><use href="#i-build"/></svg><span>Build</span></button>
+    <button class="pb" data-p="Deal" aria-pressed="false" aria-label="Deal posture"><svg class="ico"><use href="#i-deal"/></svg><span>Deal</span></button>
+    <button class="pb" data-p="Defend" aria-pressed="false" aria-label="Defend posture"><svg class="ico"><use href="#i-defend"/></svg><span>Defend</span></button>
    </div>
    <div class="left" id="left">Pick a posture</div>
   </div>
@@ -265,7 +267,7 @@ details summary{cursor:pointer;color:var(--muted);margin:10px 0 4px}
    <div><b>Why it exists</b>To show how tech, trade and climate choices link up, and how one move by a rival changes yours.</div>
    <div><b>How you win</b>Hold regions, shape the world rules, grow your economy faster than a bot would, and end 2035 furthest above par.</div>
   </div>
-  <div class="pickh">Play as</div><div class="pick" id="pick" role="radiogroup" aria-label="Pick your country"></div><p class="pnote" id="pnote" hidden>Picking another country or scenario starts a new game.</p><div class="prof" id="prof"></div><div class="scn" id="scn" role="radiogroup" aria-label="Scenario"><span>World:</span><button role="radio" data-s="calm">Calm</button><button role="radio" data-s="race">Energy race</button></div><div class="pickh">Also in the game</div><div class="cast" id="cast"></div>
+  <div class="pickh">Play as</div><div class="pick" id="pick" role="radiogroup" aria-label="Pick your country"></div><p class="pnote" id="pnote" hidden>Picking another country or scenario starts a new game.</p><div class="prof" id="prof"></div><div class="scn" id="scn" role="radiogroup" aria-label="Scenario"><span>World:</span><button role="radio" data-s="calm">Calm</button><button role="radio" data-s="race">Energy race</button></div><div class="pickh casth">Also in the game</div><div class="cast" id="cast"></div>
   <div class="opb"><button class="go1" id="tStart">Show me how to play</button><button id="tSkip">Skip to the board</button><button id="tDeck">See all 21 cards</button></div>
  </div>
 </div>
@@ -724,7 +726,8 @@ function planHTML() {
   return `<h3>National plan, ${yr(t)}</h3>
     <div class="hint">${avatar('adviser', 44)}<p>${S.plan.seen ? 'Your plan so far.' : 'I drafted this the way a cautious government would.'} <b>Goal for ${P}:</b> ${esc(SIM.PROFILE[P].goal)} Change anything, or keep it and press End on the board.</p></div>
     <div class="pbar"><button class="sm" data-pa="adv">Use the adviser's plan</button><button class="sm" data-pa="rep" ${S.rep ? '' : 'disabled'}>Last year's report</button></div>
-    <h4>Your country now</h4>${chainHTML(s)}${statsHTML()}
+    <p class="pnow"><b>${f2(Math.max(0, q.budget))}</b> to spend this year. Steps 1 to 4 below are this year's choices.</p>
+    <h4>Your country now</h4>${chainHTML(s)}<details class="more"><summary>All 12 numbers</summary>${statsHTML()}</details>
     <h4>World, shocks and crises</h4>${q.world ? `<div class="wev"><small>World event ${yr(t)}</small><b>${esc(q.world.name)}</b><span>${esc(q.world.text)}</span><small>Effect on ${P}: ${fx(q.worldFx)}.</small></div>` : ''}
     <p><small>World energy pressure ${f2(q.Gp)}${q.Gp > 1 ? ': demand is above supply, so importers pay more for fuel and power' : ': supply covers demand'}.</small></p>
     ${q.crises.map((c) => `<div class="alert bad"><b>${SIM.CRISES[c].name} this year.</b> Your ${c} meter was full: ${fx(SIM.CRISES[c].effects)}. Recovery: ${fx(SIM.RECOVERY[c].fx)} next year (${SIM.RECOVERY[c].text}), and this meter reads 30% lower for two years after.</div>`).join('')}

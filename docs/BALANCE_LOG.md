@@ -5,7 +5,7 @@ Method: `board/tools/run-sim.cjs` plays 25,088 games (7 countries x 2 scenarios 
 with random card choices. Plan styles: adviser (bot plan), tuned (adviser plus crisis avoidance), random, ignore (no spending).
 Weight 0.1 = economy points count as (score - bot pace) / 10 in the standings.
 
-## Run 4, 11 Dec 2026: weak-spot pressure (branch `balance-fixes`, not published)
+## Run 4, 11 Dec 2026: weak-spot pressure (published in board v4.1)
 Rahul picked "add pressure first". 25,088 games, 0 errors, profiles + recovery + pressure on; compared with run 3 (on).
 First try (pressure cancelled by the stat itself) failed: every country got a crisis in 100% of games, even with the best
 plan, because China's and the US's water and power links reach 10 anyway. Second try (cancelled by public money on the
@@ -32,7 +32,7 @@ Findings: every country now gets its own crisis when it neglects its weak spot, 
 Planning matters a little more (tuned 44%, no spending 9%). Bot seats: China and UAE get one water crisis a game; US and
 Australia bots fund R&D enough to stay safe. UAE still gets one water crisis even with the tuned plan.
 
-## Run 3, 11 Dec 2026: crisis profiles and recovery (branch `balance-fixes`, not published)
+## Run 3, 11 Dec 2026: crisis profiles and recovery (published in board v4.1)
 25,088 games each way, 0 errors. Same five fixes; profiles and recovery off, then on. Comeback report: `board/tools/comeback.py`.
 
 | Measure | Off | On |
@@ -50,7 +50,7 @@ the same way. India already ranked well in the Energy race (win 28 to 32%). Cris
 adviser's plan, UAE and Indonesia have none. US, China and Australia had no crises in any game. India's rank dips a little
 because its par seat recovers too.
 
-## Run 2, 11 Dec 2026: five fixes on branch `balance-fixes` (not live)
+## Run 2, 11 Dec 2026: five fixes (published in board v4.1)
 Fixes: 1 random rival pace each game; 2 Defend earns 1.0 a year, not 0.6; 3 bottom-two rivals get catch-up (+0.5 points);
 4 one rival proposes a rule change at each summit (passes 6 times in 10 [ASM]); 5 Energy race demand x2.0, not x1.5.
 
